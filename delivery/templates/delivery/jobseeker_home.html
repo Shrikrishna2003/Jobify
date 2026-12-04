@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Seeker Home</title>
+</head>
+<body style="margin: 0 auto; max-width: 960px; min-height: 100vh; padding: 40px 24px 56px; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; color: #1b2922; line-height: 1.5; text-align: left; background-color: #f3f6f3; background-image: linear-gradient(rgba(23, 104, 77, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(23, 104, 77, 0.035) 1px, transparent 1px); background-size: 32px 32px; box-sizing: border-box;">
+
+  <!-- Header Card -->
+  <div style="position: relative; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 24px 24px 24px 29px; background: #ffffff; border: 1px solid #dce5de; border-left: 5px solid #17684d; border-radius: 8px; box-shadow: 0 12px 32px rgba(27, 49, 37, 0.08); box-sizing: border-box;">
+    <div>
+     <h3 style="margin: 0 0 4px; color: #1b2922; font-family: Georgia, 'Times New Roman', serif; font-weight: 600; font-size: 28px; line-height: 1.16;">
+  Welcome, {{ username }}!
+</h3>
+      <small style="display: block; color: #5d6b62; font-size: 14px;">Explore live job alerts and track your career opportunities</small>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <a href="{% url 'saved_jobs' username %}" style="display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 6px; border: 1px solid #17684d; background: #17684d; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; white-space: nowrap;">SAVED JOBS</a>
+      <a href="{% url 'application_history' username %}" style="display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 6px; border: 1px solid #17684d; background: #17684d; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; white-space: nowrap;">MY APPLICATIONS</a>
+      <a href="{% url 'signout' %}" style="display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 6px; border: 1px solid #b8452f; background: #d45d46; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; white-space: nowrap;">LOG OUT</a>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div style="margin-top: 24px; padding: 24px; background: #ffffff; border: 1px solid #dce5de; border-radius: 8px; box-shadow: 0 12px 32px rgba(27, 49, 37, 0.08); box-sizing: border-box;">
+    <form action="" method="get" style="max-width: 1040px; margin: 0;">
+      <h4 style="margin: 0 0 14px; color: #1b2922; font-family: Georgia, 'Times New Roman', serif; font-weight: 600; font-size: 18px; line-height: 1.16;">Search &amp; Filter Job Notifications</h4>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label for="q" style="font-size: 13px; font-weight: 700; color: #1b2922;">Search Title / Company:</label>
+          <input type="text" id="q" name="q" value="{{ q|default:'' }}" placeholder="e.g. Software Engineer, Google..." style="width: 100%; padding: 10px 12px; border: 1px solid #b9c9bd; border-radius: 6px; background: #ffffff; color: #1b2922; font-family: inherit; font-size: 14px; box-sizing: border-box;">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label for="location" style="font-size: 13px; font-weight: 700; color: #1b2922;">Location:</label>
+          <input type="text" id="location" name="location" value="{{ location|default:'' }}" placeholder="e.g. Bangalore, Remote, Pune..." style="width: 100%; padding: 10px 12px; border: 1px solid #b9c9bd; border-radius: 6px; background: #ffffff; color: #1b2922; font-family: inherit; font-size: 14px; box-sizing: border-box;">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label for="skills" style="font-size: 13px; font-weight: 700; color: #1b2922;">Required Skills:</label>
+          <input type="text" id="skills" name="skills" value="{{ skills|default:'' }}" placeholder="e.g. Django, SQL, React..." style="width: 100%; padding: 10px 12px; border: 1px solid #b9c9bd; border-radius: 6px; background: #ffffff; color: #1b2922; font-family: inherit; font-size: 14px; box-sizing: border-box;">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label for="experience" style="font-size: 13px; font-weight: 700; color: #1b2922;">Experience:</label>
+          <input type="text" id="experience" name="experience" value="{{ experience|default:'' }}" placeholder="e.g. 0-2 years, 3+ years..." style="width: 100%; padding: 10px 12px; border: 1px solid #b9c9bd; border-radius: 6px; background: #ffffff; color: #1b2922; font-family: inherit; font-size: 14px; box-sizing: border-box;">
+        </div>
+
+        <div style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px;">
+          <label for="employment_type" style="font-size: 13px; font-weight: 700; color: #1b2922;">Employment Type:</label>
+          <select id="employment_type" name="employment_type" style="width: 100%; padding: 10px 12px; border: 1px solid #b9c9bd; border-radius: 6px; background: #ffffff; color: #1b2922; font-family: inherit; font-size: 14px; box-sizing: border-box;">
+            <option value="All" {% if not employment_type or employment_type == 'All' %}selected{% endif %}>All</option>
+            <option value="Full-Time" {% if employment_type == 'Full-Time' %}selected{% endif %}>Full-Time</option>
+            <option value="Part-Time" {% if employment_type == 'Part-Time' %}selected{% endif %}>Part-Time</option>
+            <option value="Internship" {% if employment_type == 'Internship' %}selected{% endif %}>Internship</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 16px;">
+        <button type="submit" style="min-width: 140px; padding: 10px 16px; border-radius: 6px; border: 1px solid #10513c; background: #17684d; color: #ffffff; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;">Search Jobs</button>
+        {% if q or location or skills or experience or employment_type and employment_type != 'All' %}
+        <a href="?" style="display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 6px; border: 1px solid #64748b; background: #94a3b8; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700;">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Job Notifications Table -->
+  <h3 style="margin: 28px 0 12px; color: #1b2922; font-family: Georgia, 'Times New Roman', serif; font-weight: 600; font-size: 20px; line-height: 1.16;">Latest Job Notifications ({{ jobs|length }})</h3>
+
+  <div style="width: 100%; overflow-x: auto; background: #ffffff; border: 1px solid #dce5de; border-radius: 8px; box-shadow: 0 12px 32px rgba(27, 49, 37, 0.08); box-sizing: border-box;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
+      <thead>
+        <tr>
+          <th style="padding: 14px 16px; background: #eef3ef; color: #5d6b62; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee; white-space: nowrap;">Job Title &amp; Company</th>
+          <th style="padding: 14px 16px; background: #eef3ef; color: #5d6b62; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee; white-space: nowrap;">Logo</th>
+          <th style="padding: 14px 16px; background: #eef3ef; color: #5d6b62; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee; white-space: nowrap;">Role &amp; Skills</th>
+          <th style="padding: 14px 16px; background: #eef3ef; color: #5d6b62; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee; white-space: nowrap;">Location &amp; Type</th>
+          <th style="padding: 14px 16px; background: #eef3ef; color: #5d6b62; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee; white-space: nowrap;">Experience &amp; Salary</th>
+          <th style="padding: 14px 16px; background: #eef3ef; color: #5d6b62; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee; white-space: nowrap;">Deadline &amp; Status</th>
+          <th style="padding: 14px 16px; background: #eef3ef; color: #5d6b62; font-family: 'Avenir Next', 'Trebuchet MS', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid #dce5de; white-space: nowrap;">Operations</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee;">
+            <strong>{{ job.job_title }}</strong><br>
+            <span style="color: #17684d; font-weight: 700;">{{ job.company_name }}</span>
+          </td>
+          <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee; text-align: center;">
+            {% if job.company_logo %}
+            <img src="{{ job.company_logo }}" alt="{{ job.company_name }}" style="width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid #dce5de; display: inline-block;">
+            {% endif %}
+          </td>
+          <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee;">
+            <strong>{{ job.job_role }}</strong><br>
+            <small style="color: #5d6b62;">Skills: {{ job.required_skills }}</small>
+          </td>
+          <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee;">
+            {{ job.job_location }}<br>
+            {% if job.job_employment_type == 'Full-Time' %}
+            <span style="display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1.2; background: #e0e7ff; color: #3730a3;">
+              {{ job.job_employment_type }}
+            </span>
+            {% else %}
+            <span style="display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1.2; background: #eef3ef; color: #1b2922;">
+              {{ job.job_employment_type }}
+            </span>
+            {% endif %}
+          </td>
+          <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee;">
+            {{ job.experience_required }}<br>
+            <strong>{{ job.salary_package }}</strong>
+          </td>
+          <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee;">
+            <small style="color: #5d6b62;">{{ job.application_deadline|default:"Ongoing" }}</small><br>
+            {% if job.job_status == 'Active' %}
+            <span style="display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1.2; background: #dcfce7; color: #15803d;">
+              {{ job.job_status }}
+            </span>
+            {% else %}
+            <span style="display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1.2; background: #eef3ef; color: #5d6b62;">
+              {{ job.job_status }}
+            </span>
+            {% endif %}
+          </td>
+          <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; white-space: nowrap;">
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 110px;">
+              <a href="{% url 'job_details' job.id username %}" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 6px; border: 1px solid #10513c; background: #17684d; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; white-space: nowrap;">View Details</a>
+
+              {% if job.id in saved_job_ids %}
+              <form method="post" action="{% url 'remove_saved_job' job.id username %}">
+                {% csrf_token %}
+                <button type="submit" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 6px; border: 1px solid #64748b; background: #94a3b8; color: #ffffff; font-size: 13px; font-weight: 700; white-space: nowrap;">Remove Saved</button>
+              </form>
+              {% else %}
+              <form method="post" action="{% url 'save_job' job.id username %}">
+                {% csrf_token %}
+                <button type="submit" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 6px; border: 1px solid #d97706; background: #f59e0b; color: #ffffff; font-size: 13px; font-weight: 700; white-space: nowrap;">Save Job</button>
+              </form>
+              {% endif %}
+
+              {% if job.id in applied_job_ids %}
+              <span style="display: inline-block; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1.2; text-align: center; background: #e3f3ea; color: #1b5e3c;">Applied</span>
+              {% else %}
+              <a href="{% url 'apply_job' job.id username %}" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 6px; border: 1px solid #10513c; background: #17684d; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; white-space: nowrap;">Apply Now</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 24px; color: #5d6b62;">
+            No job notifications found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</body>
+</html>

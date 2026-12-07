@@ -62,13 +62,17 @@ class JobDetailsViewTests(TestCase):
 
     def test_signup_hashes_password_and_starts_a_session(self):
         self.client.logout()
+        long_address = (
+            'Apartment 12, Example Street, Neighborhood, City, State, '
+            'Country, Postal Code 123456'
+        )
         response = self.client.post(reverse('signup'), {
             'username': 'NewCandidate',
             'password1': 'Blue-Comet!47-Maple',
             'password2': 'Blue-Comet!47-Maple',
             'email': 'new@example.com',
             'mobile': '1234567890',
-            'address': 'New address',
+            'address': long_address,
             'role': Customer.CANDIDATE,
         })
 
@@ -81,7 +85,7 @@ class JobDetailsViewTests(TestCase):
         self.assertNotEqual(user.password, 'Blue-Comet!47-Maple')
         self.assertFalse(user.is_staff)
         self.assertTrue(self.client.session.get('_auth_user_id'))
-        self.assertTrue(Customer.objects.filter(user=user).exists())
+        self.assertEqual(Customer.objects.get(user=user).address, long_address)
 
     def test_recruiter_signup_requires_staff_approval(self):
         self.client.logout()

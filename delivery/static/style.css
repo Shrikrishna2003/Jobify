@@ -2205,7 +2205,7 @@ body.page-signup *::before,
 body.page-signup *::after {scroll-behavior:auto!important;transition-duration:.01ms!important}}
 body.page-signup {--page-w:560px}
 body.page-signup {padding-top:clamp(32px,8vh,80px)}
-body.page-signup textarea {min-height:110px;resize:vertical}
+body.page-signup textarea {min-height:130px;resize:vertical}
 body.page-signup button {margin-top:4px}
 body.page-signup .password-field {position:relative;margin:4px 0 12px}
 body.page-signup .password-field input {margin:0;padding-right:48px}

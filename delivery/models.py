@@ -19,7 +19,7 @@ class Customer(models.Model):
         related_name='customer',
     )
     mobile = models.CharField(max_length=10)
-    address = models.CharField(max_length=50)
+    address = models.CharField(max_length=250)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=CANDIDATE)
 
     @property

@@ -13,7 +13,7 @@ from .models import AppliedJob, Customer, JobNotification
 class SignupForm(UserCreationForm):
     email = forms.EmailField()
     mobile = forms.CharField(max_length=10)
-    address = forms.CharField(max_length=50, widget=forms.Textarea)
+    address = forms.CharField(max_length=250, widget=forms.Textarea)
     role = forms.ChoiceField(choices=(
         (Customer.CANDIDATE, 'Candidate'),
         ('recruiter', 'Recruiter (requires approval)'),

@@ -82,7 +82,7 @@
             {% csrf_token %}
             <button type="submit" class="button button-danger">Delete Job</button>
           </form>
-          <a href="{% url 'recruiter_applications' job.id %}" class="btn">Applications</a>
+          <a href="{% url 'recruiter_applications' job.id %}" class="btn applications-btn">Applications</a>
         </td>
       </tr>
       {% empty %}

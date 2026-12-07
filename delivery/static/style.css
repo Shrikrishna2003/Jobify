@@ -3040,8 +3040,23 @@ body.page-show-job .job-actions .inline-form {
 }
 body.page-show-job .job-actions .inline-form::before {content: none;}
 body.page-show-job .job-actions > a,
-body.page-show-job .job-actions .inline-form button {width: 100%;}
+body.page-show-job .job-actions .inline-form button {
+    width: 100%;
+    min-height: 32px;
+    padding: 6px 8px;
+    font-size: 12px;
+}
 body.page-show-job .job-actions .inline-form button {margin: 0;}
+body.page-show-job .job-actions > .applications-btn {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff !important;
+}
+body.page-show-job .job-actions > .applications-btn:hover {
+    border-color: #9f382f;
+    background: #9f382f;
+    color: #fff !important;
+}
 
 body.page-view-details.inline-779f053fd9,
 body.page-view-details .inline-779f053fd9 {margin: 0; text-align: left;}

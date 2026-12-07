@@ -13,6 +13,10 @@ urlpatterns = [
     #admin urls
     path('admin_home', views.admin_home, name="admin_home"),
     path('candidate_applications', views.candidate_applications, name="candidate_applications"),
+    path('recruiter_pending', views.recruiter_pending, name="recruiter_pending"),
+    path('recruiter_requests', views.recruiter_requests, name="recruiter_requests"),
+    path('recruiter_requests/<int:customer_id>/approve', views.approve_recruiter, name="approve_recruiter"),
+    path('recruiter_requests/<int:customer_id>/reject', views.reject_recruiter, name="reject_recruiter"),
     path('open_add_job', views.open_add_job, name="open_add_job"),
     path('add_job', views.add_job, name="add_job"),
     path('show_job', views.show_job, name="show_job"),
@@ -20,6 +24,9 @@ urlpatterns = [
     path('update_job/<int:job_id>', views.update_job, name="update_job"),
     path('delete_job/<int:job_id>', views.delete_job, name="delete_job"),
     path('manage_openings/<int:job_id>', views.open_manage_openings, name='open_manage_openings'),
+    path('recruiter/jobs/<int:job_id>/applications/', views.recruiter_applications, name='recruiter_applications'),
+    path('applications/<int:application_id>/status/', views.update_application_status, name='update_application_status'),
+    path('applications/<int:application_id>/resume/', views.resume_download, name='resume_download'),
     
     #user urls
     path('job_details/<int:job_id>/<str:username>/', views.job_details, name="job_details"),

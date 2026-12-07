@@ -1,0 +1,24 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply for {{ job.job_title }}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-apply-job">
+    <main class="page-container">
+        <h1>Apply for {{ job.job_title }}</h1>
+        <p>{{ job.company_name }} · {{ job.job_location }}</p>
+        <p>Attach a PDF or DOCX resume, up to 5 MB. Uploading a resume is optional.</p>
+
+        <form method="post" enctype="multipart/form-data" action="{% url 'apply_job' job.id username %}" class="form-card">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="button button-primary">Submit application</button>
+            <a href="{% url 'job_details' job.id username %}" class="button button-secondary">Cancel</a>
+        </form>
+    </main>
+</body>
+</html>

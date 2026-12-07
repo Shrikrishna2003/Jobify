@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
+from .forms import ApplicationForm
 from .models import AppliedJob, Customer, JobNotification, SavedJob
 
 
@@ -67,6 +69,7 @@ class JobDetailsViewTests(TestCase):
             'email': 'new@example.com',
             'mobile': '1234567890',
             'address': 'New address',
+            'role': Customer.CANDIDATE,
         })
 
         self.assertRedirects(
@@ -79,6 +82,38 @@ class JobDetailsViewTests(TestCase):
         self.assertFalse(user.is_staff)
         self.assertTrue(self.client.session.get('_auth_user_id'))
         self.assertTrue(Customer.objects.filter(user=user).exists())
+
+    def test_recruiter_signup_requires_staff_approval(self):
+        self.client.logout()
+        response = self.client.post(reverse('signup'), {
+            'username': 'RecruiterRequest',
+            'password1': 'Blue-Comet!47-Maple',
+            'password2': 'Blue-Comet!47-Maple',
+            'email': 'recruiter@example.com',
+            'mobile': '1234567890',
+            'address': 'Office address',
+            'role': 'recruiter',
+        })
+
+        self.assertRedirects(response, reverse('recruiter_pending'))
+        customer = Customer.objects.get(user__username='RecruiterRequest')
+        self.assertEqual(customer.role, Customer.RECRUITER_PENDING)
+
+        staff_user = get_user_model().objects.create_user(
+            username='staff',
+            password='secret',
+            is_staff=True,
+        )
+        self.client.force_login(staff_user)
+        approval = self.client.post(
+            reverse('approve_recruiter', args=[customer.id])
+        )
+        self.assertRedirects(approval, reverse('recruiter_requests'))
+        customer.refresh_from_db()
+        self.assertEqual(customer.role, Customer.RECRUITER)
+
+        self.client.force_login(customer.user)
+        self.assertEqual(self.client.get(reverse('open_add_job')).status_code, 200)
 
     def test_job_seeker_cannot_access_another_users_profile(self):
         other_user = get_user_model().objects.create_user(
@@ -102,6 +137,8 @@ class JobDetailsViewTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.url.startswith(reverse('open_signin')))
+        self.assertEqual(self.client.get(reverse('show_job')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('open_add_job')).status_code, 403)
 
     def test_anonymous_users_are_redirected_to_signin(self):
         self.client.logout()
@@ -201,15 +238,221 @@ class JobDetailsViewTests(TestCase):
         self.assertContains(empty_saved_response, 'You have not bookmarked any jobs yet.')
 
     def test_apply_job_creates_application_and_redirects_home(self):
-        response = self.client.get(
-            reverse('apply_job', args=[self.job.id, self.customer.username])
-        )
+        apply_url = reverse('apply_job', args=[self.job.id, self.customer.username])
+        form_response = self.client.get(apply_url)
+        self.assertEqual(form_response.status_code, 200)
+        self.assertContains(form_response, 'enctype="multipart/form-data"')
+
+        response = self.client.post(apply_url)
 
         self.assertRedirects(
             response,
-            reverse('job_seeker_home', args=[self.customer.username]),
+            reverse('application_history', args=[self.customer.username]),
         )
         self.assertTrue(AppliedJob.objects.filter(customer=self.customer, job=self.job).exists())
+
+    def test_resume_upload_validation_and_private_download(self):
+        apply_url = reverse('apply_job', args=[self.job.id, self.customer.username])
+        valid_pdf = SimpleUploadedFile(
+            'resume.pdf',
+            b'%PDF-1.4 candidate resume',
+            content_type='application/pdf',
+        )
+        response = self.client.post(apply_url, {'resume': valid_pdf})
+        self.assertRedirects(
+            response,
+            reverse('application_history', args=[self.customer.username]),
+        )
+        application = AppliedJob.objects.get(customer=self.customer, job=self.job)
+        self.assertTrue(application.resume)
+
+        try:
+            download = self.client.get(
+                reverse('resume_download', args=[application.id])
+            )
+            self.assertEqual(download.status_code, 200)
+            self.assertIn('attachment;', download['Content-Disposition'])
+            self.assertTrue(b''.join(download.streaming_content).startswith(b'%PDF-'))
+            download.close()
+
+            recruiter_user = get_user_model().objects.create_user(
+                username='ResumeRecruiter',
+                password='secret',
+            )
+            recruiter = Customer.objects.create(
+                user=recruiter_user,
+                mobile='1111111111',
+                address='Hiring office',
+                role=Customer.RECRUITER,
+            )
+            self.job.posted_by = recruiter
+            self.job.save(update_fields=['posted_by'])
+            self.client.force_login(recruiter_user)
+            recruiter_download = self.client.get(
+                reverse('resume_download', args=[application.id])
+            )
+            self.assertEqual(recruiter_download.status_code, 200)
+            recruiter_download.close()
+
+            other_user = get_user_model().objects.create_user(
+                username='OtherCandidate',
+                password='secret',
+            )
+            Customer.objects.create(
+                user=other_user,
+                mobile='2222222222',
+                address='Other address',
+            )
+            self.client.force_login(other_user)
+            denied_download = self.client.get(
+                reverse('resume_download', args=[application.id])
+            )
+            self.assertEqual(denied_download.status_code, 403)
+        finally:
+            application.resume.delete(save=False)
+
+    def test_resume_upload_rejects_mismatched_file_content(self):
+        invalid_pdf = SimpleUploadedFile(
+            'not-a-resume.pdf',
+            b'not a PDF',
+            content_type='application/pdf',
+        )
+        form = ApplicationForm(files={'resume': invalid_pdf})
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('resume', form.errors)
+
+    def test_resume_upload_rejects_files_over_five_megabytes(self):
+        oversized_pdf = SimpleUploadedFile(
+            'oversized.pdf',
+            b'%PDF-' + b'x' * (5 * 1024 * 1024),
+            content_type='application/pdf',
+        )
+        form = ApplicationForm(files={'resume': oversized_pdf})
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('5 MB or smaller', str(form.errors['resume']))
+
+    def test_recruiter_can_manage_own_job_applications_only(self):
+        recruiter_user = get_user_model().objects.create_user(
+            username='HiringManager',
+            password='secret',
+        )
+        recruiter = Customer.objects.create(
+            user=recruiter_user,
+            mobile='1111111111',
+            address='Hiring office',
+            role=Customer.RECRUITER,
+        )
+        owned_job = JobNotification.objects.create(
+            job_title='Backend Engineer',
+            company_name='Hiring Corp',
+            job_description='Build services.',
+            job_role='Engineer',
+            required_skills='Python',
+            experience_required='2 years',
+            job_location='Remote',
+            salary_package='$100,000',
+            posted_by=recruiter,
+        )
+        application = AppliedJob.objects.create(
+            customer=self.customer,
+            job=owned_job,
+        )
+
+        other_user = get_user_model().objects.create_user(
+            username='OtherRecruiter',
+            password='secret',
+        )
+        other_recruiter = Customer.objects.create(
+            user=other_user,
+            mobile='2222222222',
+            address='Other office',
+            role=Customer.RECRUITER,
+        )
+        other_job = JobNotification.objects.create(
+            job_title='Designer',
+            company_name='Other Corp',
+            job_description='Design products.',
+            job_role='Designer',
+            required_skills='Figma',
+            experience_required='3 years',
+            job_location='Pune',
+            salary_package='$80,000',
+            posted_by=other_recruiter,
+        )
+
+        self.client.force_login(recruiter_user)
+        response = self.client.get(
+            reverse('recruiter_applications', args=[owned_job.id])
+        )
+        self.assertContains(response, 'Krish')
+        self.assertEqual(
+            self.client.get(reverse('open_update_job', args=[self.job.id])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse('recruiter_applications', args=[other_job.id])).status_code,
+            404,
+        )
+
+        status_response = self.client.post(
+            reverse('update_application_status', args=[application.id]),
+            {'status': 'Shortlisted'},
+        )
+        self.assertRedirects(
+            status_response,
+            reverse('recruiter_applications', args=[owned_job.id]),
+        )
+        application.refresh_from_db()
+        self.assertEqual(application.status, 'Shortlisted')
+
+    def test_job_posting_form_validates_required_and_numeric_fields(self):
+        staff_user = get_user_model().objects.create_user(
+            username='staff',
+            password='secret',
+            is_staff=True,
+        )
+        self.client.force_login(staff_user)
+        response = self.client.post(reverse('add_job'), {
+            'job_title': 'Bad job',
+            'company_name': 'Test Corp',
+            'job_role': 'Engineer',
+            'employment_type': 'Full-Time',
+            'experience_required': '2 years',
+            'job_location': 'Remote',
+            'salary_package': '$10',
+            'number_of_openings': '0',
+            'job_status': 'Active',
+            'required_skills': 'Python',
+            'job_description': 'A test job.',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Ensure this value is greater than or equal to 1.')
+        self.assertFalse(JobNotification.objects.filter(job_title='Bad job').exists())
+
+    def test_job_listing_paginates_results(self):
+        for index in range(11):
+            JobNotification.objects.create(
+                job_title=f'Job {index}',
+                company_name=f'Company {index}',
+                job_description='Description.',
+                job_role='Role',
+                required_skills='Skill',
+                experience_required='1 year',
+                job_location='Remote',
+                salary_package='$1',
+            )
+
+        response = self.client.get(
+            reverse('job_seeker_home', args=[self.customer.username])
+        )
+
+        self.assertEqual(response.context['jobs'].paginator.count, 12)
+        self.assertEqual(len(response.context['jobs']), 10)
+        self.assertContains(response, 'Page 1 of 2')
+        self.assertContains(response, 'page=2')
 
     def test_apply_job_reports_existing_application(self):
         AppliedJob.objects.create(customer=self.customer, job=self.job)
@@ -230,7 +473,7 @@ class JobDetailsViewTests(TestCase):
         )
 
         self.assertContains(response, 'Applied')
-        self.assertContains(response, 'background: #e3f3ea; color: #1b5e3c;')
+        self.assertContains(response, 'badge-applied')
 
     def test_jobseeker_home_filters_jobs_by_search_fields(self):
         matching_job = self.job

@@ -1,99 +1,24 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Candidate Applications | Jobify</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
 
-        body {
-            max-width: 1120px;
-            min-height: 100vh;
-            margin: 0 auto;
-            padding: 40px 24px 56px;
-            color: #1b2922;
-            font-family: "Avenir Next", "Trebuchet MS", sans-serif;
-            background: #f3f6f3;
-        }
-
-        h1 {
-            margin: 0 0 8px;
-            font-family: Georgia, "Times New Roman", serif;
-        }
-
-        p {
-            margin: 0 0 20px;
-            color: #5d6b62;
-        }
-
-        nav {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        nav a {
-            padding: 10px 16px;
-            border: 1px solid #17684d;
-            border-radius: 6px;
-            color: #fff;
-            background: #17684d;
-            text-decoration: none;
-            font-weight: 700;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-            border: 1px solid #dce5de;
-            border-radius: 8px;
-            background: #fff;
-            box-shadow: 0 12px 32px rgba(27, 49, 37, .08);
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-
-        th, td {
-            padding: 14px 16px;
-            border-bottom: 1px solid #dce5de;
-        }
-
-        th {
-            color: #5d6b62;
-            background: #eef3ef;
-            font-size: 11px;
-            text-transform: uppercase;
-        }
-
-        td {
-            color: #334155;
-        }
-
-        tbody tr:last-child td {
-            border-bottom: 0;
-        }
-
-        .empty {
-            padding: 24px;
-            text-align: center;
-        }
-    </style>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
 </head>
-<body>
-    <h1>Candidate Applications ({{ applications|length }})</h1>
+<body class="page-candidate-applications">
+    <h1>Candidate Applications ({{ applications.paginator.count }})</h1>
     <p>Review candidates who have applied to your job postings.</p>
 
     <nav>
         <a href="{% url 'admin_home' %}">Admin dashboard</a>
         <a href="{% url 'show_job' %}">Manage posted jobs</a>
     </nav>
+    {% for message in messages %}
+        <p class="notice notice-{{ message.tags }}">{{ message }}</p>
+    {% endfor %}
 
     <div class="table-wrap">
         <table>
@@ -105,6 +30,7 @@
                     <th>Job</th>
                     <th>Company</th>
                     <th>Applied date</th>
+                    <th>Resume</th>
                     <th>Status</th>
                 </tr>
             </thead>
@@ -117,15 +43,23 @@
                     <td>{{ application.job.job_title }}</td>
                     <td>{{ application.job.company_name }}</td>
                     <td>{{ application.applied_at|date:"M d, Y" }}</td>
+                    <td>
+                        {% if application.resume %}
+                            <a href="{% url 'resume_download' application.id %}">Download resume</a>
+                        {% else %}
+                            Not provided
+                        {% endif %}
+                    </td>
                     <td>{{ application.status }}</td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="7" class="empty">No candidate applications have been submitted yet.</td>
+                    <td colspan="8" class="empty">No candidate applications have been submitted yet.</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% include 'delivery/pagination.html' %}
 </body>
 </html>

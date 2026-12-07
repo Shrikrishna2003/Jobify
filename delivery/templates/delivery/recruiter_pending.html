@@ -1,0 +1,17 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter request pending</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-recruiter-pending">
+    <main class="page-container">
+        <h1>Recruiter access requested</h1>
+        <p>Your account can post jobs after an administrator approves your recruiter request.</p>
+        <a href="{% url 'signout' %}" class="button button-secondary">Log out</a>
+    </main>
+</body>
+</html>

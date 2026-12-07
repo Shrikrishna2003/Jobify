@@ -1,8 +1,18 @@
 from django.db import models
 from django.conf import settings
+from django.core.validators import MinValueValidator
 
 # Create your models here.
 class Customer(models.Model):
+    CANDIDATE = 'candidate'
+    RECRUITER_PENDING = 'recruiter_pending'
+    RECRUITER = 'recruiter'
+    ROLE_CHOICES = (
+        (CANDIDATE, 'Candidate'),
+        (RECRUITER_PENDING, 'Recruiter request pending'),
+        (RECRUITER, 'Recruiter'),
+    )
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -10,6 +20,7 @@ class Customer(models.Model):
     )
     mobile = models.CharField(max_length=10)
     address = models.CharField(max_length=50)
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=CANDIDATE)
 
     @property
     def username(self):
@@ -42,7 +53,10 @@ class JobNotification(models.Model):
     job_location = models.CharField(max_length=150)
     employment_type = models.CharField(max_length=50, choices=EMPLOYMENT_TYPES, default='Full-Time')
     salary_package = models.CharField(max_length=100)
-    number_of_openings = models.PositiveIntegerField(default=1)
+    number_of_openings = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+    )
     application_deadline = models.DateField(null=True, blank=True)
     apply_link = models.URLField(max_length=500, blank=True, default='')
     posted_date = models.DateTimeField(auto_now_add=True)
@@ -80,6 +94,7 @@ class AppliedJob(models.Model):
     job = models.ForeignKey(JobNotification, on_delete=models.CASCADE)
     applied_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Submitted')
+    resume = models.FileField(upload_to='resumes/%Y/%m/', blank=True)
 
     class Meta:
         constraints = [

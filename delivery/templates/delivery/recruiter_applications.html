@@ -1,0 +1,71 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications for {{ job.job_title }}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-recruiter-applications">
+    <main class="page-container">
+        <h1>Applications: {{ job.job_title }}</h1>
+        <p>{{ job.company_name }} · {{ applications.paginator.count }} applicant{{ applications.paginator.count|pluralize }}</p>
+        <nav class="page-nav">
+            <a href="{% url 'show_job' %}" class="button button-secondary">Back to my jobs</a>
+        </nav>
+
+        {% for message in messages %}
+            <p class="notice notice-{{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Candidate</th>
+                        <th>Contact</th>
+                        <th>Applied</th>
+                        <th>Resume</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for application in applications %}
+                    <tr>
+                        <td>{{ application.customer.username }}</td>
+                        <td>
+                            <a href="mailto:{{ application.customer.email }}">{{ application.customer.email }}</a>
+                            <br>{{ application.customer.mobile }}
+                        </td>
+                        <td>{{ application.applied_at|date:"M d, Y" }}</td>
+                        <td>
+                            {% if application.resume %}
+                                <a href="{% url 'resume_download' application.id %}">Download resume</a>
+                            {% else %}
+                                Not provided
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'update_application_status' application.id %}" class="status-form">
+                                {% csrf_token %}
+                                {{ application.status_form.status }}
+                                {% if application.status_form.status.errors %}
+                                    <span class="field-error">{{ application.status_form.status.errors }}</span>
+                                {% endif %}
+                                <button type="submit" class="button button-primary">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-state">No candidates have applied to this job yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'delivery/pagination.html' %}
+    </main>
+</body>
+</html>

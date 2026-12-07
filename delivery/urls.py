@@ -12,6 +12,7 @@ urlpatterns = [
 
     #admin urls
     path('admin_home', views.admin_home, name="admin_home"),
+    path('candidate_applications', views.candidate_applications, name="candidate_applications"),
     path('open_add_job', views.open_add_job, name="open_add_job"),
     path('add_job', views.add_job, name="add_job"),
     path('show_job', views.show_job, name="show_job"),

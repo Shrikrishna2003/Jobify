@@ -102,13 +102,13 @@
           </td>
           <td style="padding: 18px 16px; vertical-align: middle; border-bottom: 1px solid #dce5de; border-right: 1px solid #edf2ee;">
             {{ job.job_location }}<br>
-            {% if job.job_employment_type == 'Full-Time' %}
+            {% if job.employment_type == 'Full-Time' %}
             <span style="display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1.2; background: #e0e7ff; color: #3730a3;">
-              {{ job.job_employment_type }}
+              {{ job.employment_type }}
             </span>
             {% else %}
             <span style="display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1.2; background: #eef3ef; color: #1b2922;">
-              {{ job.job_employment_type }}
+              {{ job.employment_type }}
             </span>
             {% endif %}
           </td>

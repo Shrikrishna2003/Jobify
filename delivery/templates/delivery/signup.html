@@ -43,28 +43,71 @@ img{max-width:140px;height:auto;border-radius:5px;border:1px solid var(--border-
 body{padding-top:clamp(32px,8vh,80px)}
 textarea{min-height:110px;resize:vertical}
 button{margin-top:4px}
+.password-field{position:relative;margin:4px 0 12px}
+.password-field input{margin:0;padding-right:48px}
+.password-toggle{position:absolute;top:50%;right:8px;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-height:0;margin:0;padding:6px;border:0;border-radius:4px;background:transparent;color:var(--text-muted)!important;transform:translateY(-50%)}
+.password-toggle:hover,.password-toggle:focus-visible{background:#edf3ee;color:var(--brand-dark)!important;transform:translateY(-50%)}
+.password-toggle:active{transform:translateY(-50%)}
+.password-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.password-toggle .eye-slash{display:none}
+.password-toggle[aria-pressed="true"] .eye-slash{display:block}
     </style>
 </head>
 <body>
     <h3>SIGN UP below:</h3>
     <form action="{% url 'signup' %}" method="post">
         {% csrf_token %}
+        {% if form.errors %}
+            <div role="alert">{{ form.errors }}</div>
+        {% endif %}
         <label>Username </label>
-        <input type="text" name="username">
+        <input type="text" name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" required>
         <br><br>
-        <label>Password </label>
-        <input type="password" name="password">
+        <label for="signup-password">Password</label>
+        <div class="password-field">
+            <input id="signup-password" type="password" name="password1" autocomplete="new-password" required>
+            <button class="password-toggle" type="button" aria-label="Show password" aria-controls="signup-password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path class="eye-slash" d="M3 3l18 18"></path>
+                </svg>
+            </button>
+        </div>
+        <br><br>
+        <label for="signup-password-confirm">Confirm password</label>
+        <div class="password-field">
+            <input id="signup-password-confirm" type="password" name="password2" autocomplete="new-password" required>
+            <button class="password-toggle" type="button" aria-label="Show password" aria-controls="signup-password-confirm" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path class="eye-slash" d="M3 3l18 18"></path>
+                </svg>
+            </button>
+        </div>
         <br><br>
         <label>Email </label>
-        <input type="email" name="email">
+        <input type="email" name="email" value="{{ form.email.value|default:'' }}" required>
         <br><br>
         <label>Mobile </label>
-        <input type="text" name="mobile">
+        <input type="text" name="mobile" value="{{ form.mobile.value|default:'' }}" maxlength="10" required>
         <br><br>
         <label>Address </label>
-        <textarea name="address"></textarea>
+        <textarea name="address" maxlength="50" required>{{ form.address.value|default:'' }}</textarea>
         <br><br>
         <button type="submit">SIGN UP</button>
     </form>
+    <script>
+        document.querySelectorAll('.password-toggle').forEach(function (toggle) {
+            toggle.addEventListener('click', function () {
+                var input = document.getElementById(toggle.getAttribute('aria-controls'));
+                var showPassword = input.type === 'password';
+                input.type = showPassword ? 'text' : 'password';
+                toggle.setAttribute('aria-pressed', String(showPassword));
+                toggle.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+            });
+        });
+    </script>
 </body>
 </html>

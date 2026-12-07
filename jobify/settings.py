@@ -103,6 +103,9 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+LOGIN_URL = 'open_signin'
+LOGOUT_REDIRECT_URL = 'open_signin'
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/

@@ -1,12 +1,27 @@
 from django.db import models
+from django.conf import settings
 
 # Create your models here.
 class Customer(models.Model):
-    username = models.CharField(max_length=20)
-    password = models.CharField(max_length=20)
-    email = models.CharField(max_length=20)
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='customer',
+    )
     mobile = models.CharField(max_length=10)
     address = models.CharField(max_length=50)
+
+    @property
+    def username(self):
+        return self.user.get_username()
+
+    @property
+    def email(self):
+        return self.user.email
+
+    def __str__(self):
+        return self.username
+
 
 class JobNotification(models.Model):
     EMPLOYMENT_TYPES = (

@@ -1,12 +1,18 @@
+from datetime import timedelta
+from tempfile import TemporaryDirectory
+
+from django.core import mail
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from .forms import ApplicationForm
 from .models import AppliedJob, Customer, JobNotification, SavedJob
 
 
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class JobDetailsViewTests(TestCase):
     def setUp(self):
         User = get_user_model()
@@ -97,11 +103,20 @@ class JobDetailsViewTests(TestCase):
             'mobile': '1234567890',
             'address': 'Office address',
             'role': 'recruiter',
+            'company_legal_name': 'Recruiter Company Ltd',
+            'company_website': 'https://recruiter.example.com',
+            'company_registration_number': 'REG-12345',
+            'business_email': 'hiring@recruiter.example.com',
         })
 
         self.assertRedirects(response, reverse('recruiter_pending'))
         customer = Customer.objects.get(user__username='RecruiterRequest')
         self.assertEqual(customer.role, Customer.RECRUITER_PENDING)
+        self.assertEqual(customer.company_legal_name, 'Recruiter Company Ltd')
+        self.assertEqual(
+            customer.company_registration_number,
+            'REG-12345',
+        )
 
         staff_user = get_user_model().objects.create_user(
             username='staff',
@@ -109,6 +124,9 @@ class JobDetailsViewTests(TestCase):
             is_staff=True,
         )
         self.client.force_login(staff_user)
+        request_page = self.client.get(reverse('recruiter_requests'))
+        self.assertContains(request_page, 'Recruiter Company Ltd')
+        self.assertContains(request_page, 'hiring@recruiter.example.com')
         approval = self.client.post(
             reverse('approve_recruiter', args=[customer.id])
         )
@@ -118,6 +136,21 @@ class JobDetailsViewTests(TestCase):
 
         self.client.force_login(customer.user)
         self.assertEqual(self.client.get(reverse('open_add_job')).status_code, 200)
+
+    def test_recruiter_signup_requires_company_verification_details(self):
+        response = self.client.post(reverse('signup'), {
+            'username': 'IncompleteRecruiter',
+            'password1': 'Blue-Comet!47-Maple',
+            'password2': 'Blue-Comet!47-Maple',
+            'email': 'incomplete@example.com',
+            'mobile': '1234567890',
+            'address': 'Office address',
+            'role': 'recruiter',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'required for recruiter verification')
+        self.assertFalse(get_user_model().objects.filter(username='IncompleteRecruiter').exists())
 
     def test_job_seeker_cannot_access_another_users_profile(self):
         other_user = get_user_model().objects.create_user(
@@ -255,6 +288,36 @@ class JobDetailsViewTests(TestCase):
         )
         self.assertTrue(AppliedJob.objects.filter(customer=self.customer, job=self.job).exists())
 
+    def test_expired_job_is_closed_and_cannot_accept_applications(self):
+        self.job.application_deadline = timezone.localdate() - timedelta(days=1)
+        self.job.save(update_fields=['application_deadline'])
+        apply_url = reverse('apply_job', args=[self.job.id, self.customer.username])
+
+        response = self.client.post(apply_url)
+
+        self.assertRedirects(
+            response,
+            reverse('job_details', args=[self.job.id, self.customer.username]),
+        )
+        self.assertFalse(
+            AppliedJob.objects.filter(customer=self.customer, job=self.job).exists()
+        )
+        self.assertContains(
+            self.client.get(reverse('job_details', args=[self.job.id, self.customer.username])),
+            'Applications Closed',
+        )
+        self.assertContains(
+            self.client.get(reverse('job_seeker_home', args=[self.customer.username])),
+            'Applications Closed',
+        )
+
+    def test_deadline_today_remains_open_through_the_deadline_date(self):
+        self.job.application_deadline = timezone.localdate()
+        self.job.save(update_fields=['application_deadline'])
+
+        self.assertTrue(self.job.accepts_applications)
+        self.assertEqual(self.job.effective_status, 'Active')
+
     def test_resume_upload_validation_and_private_download(self):
         apply_url = reverse('apply_job', args=[self.job.id, self.customer.username])
         valid_pdf = SimpleUploadedFile(
@@ -337,6 +400,101 @@ class JobDetailsViewTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn('5 MB or smaller', str(form.errors['resume']))
 
+    def test_candidate_profile_resume_is_reused_for_applications(self):
+        with TemporaryDirectory() as media_root:
+            with self.settings(MEDIA_ROOT=media_root):
+                profile_url = reverse(
+                    'candidate_profile',
+                    args=[self.customer.username],
+                )
+                self.assertEqual(self.client.get(profile_url).status_code, 200)
+                profile_pdf = SimpleUploadedFile(
+                    'profile.pdf',
+                    b'%PDF-1.4 reusable profile resume',
+                    content_type='application/pdf',
+                )
+                profile_response = self.client.post(profile_url, {
+                    'mobile': self.customer.mobile,
+                    'address': self.customer.address,
+                    'professional_title': 'Backend Developer',
+                    'professional_summary': 'Builds reliable web services.',
+                    'skills': 'Python, Django, SQL',
+                    'experience': 'Three years of backend development.',
+                    'portfolio_url': 'https://portfolio.example.com',
+                    'resume': profile_pdf,
+                })
+                self.assertRedirects(profile_response, profile_url)
+                self.customer.refresh_from_db()
+                profile_resume_name = self.customer.resume.name
+                self.assertTrue(self.customer.resume.storage.exists(profile_resume_name))
+
+                download = self.client.get(
+                    reverse(
+                        'candidate_resume_download',
+                        args=[self.customer.username],
+                    )
+                )
+                self.assertEqual(download.status_code, 200)
+                self.assertTrue(
+                    b''.join(download.streaming_content).startswith(b'%PDF-')
+                )
+                download.close()
+
+                other_user = get_user_model().objects.create_user(
+                    username='ProfileResumeOther',
+                    password='secret',
+                )
+                Customer.objects.create(
+                    user=other_user,
+                    mobile='2222222222',
+                    address='Other address',
+                )
+                self.client.force_login(other_user)
+                self.assertEqual(
+                    self.client.get(
+                        reverse(
+                            'candidate_resume_download',
+                            args=[self.customer.username],
+                        )
+                    ).status_code,
+                    404,
+                )
+                self.client.force_login(self.user)
+                self.assertContains(
+                    self.client.get(
+                        reverse('apply_job', args=[self.job.id, self.customer.username])
+                    ),
+                    'Your saved profile resume will be used',
+                )
+
+                apply_response = self.client.post(
+                    reverse('apply_job', args=[self.job.id, self.customer.username])
+                )
+                self.assertRedirects(
+                    apply_response,
+                    reverse('application_history', args=[self.customer.username]),
+                )
+                application = AppliedJob.objects.get(
+                    customer=self.customer,
+                    job=self.job,
+                )
+                self.assertTrue(application.resume)
+                self.assertNotEqual(application.resume.name, profile_resume_name)
+                self.assertTrue(
+                    application.resume.storage.exists(application.resume.name)
+                )
+                with application.resume.open('rb') as saved_application_resume:
+                    self.assertEqual(
+                        saved_application_resume.read(),
+                        b'%PDF-1.4 reusable profile resume',
+                    )
+                self.assertContains(
+                    self.client.get(
+                        reverse('application_history', args=[self.customer.username])
+                    ),
+                    'Submitted',
+                )
+
     def test_recruiter_can_manage_own_job_applications_only(self):
         recruiter_user = get_user_model().objects.create_user(
             username='HiringManager',
@@ -410,6 +568,40 @@ class JobDetailsViewTests(TestCase):
         )
         application.refresh_from_db()
         self.assertEqual(application.status, 'Shortlisted')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['krish@example.com'])
+        self.assertIn('Shortlisted', mail.outbox[0].body)
+
+    def test_unchanged_application_status_does_not_send_email(self):
+        recruiter_user = get_user_model().objects.create_user(
+            username='StatusManager',
+            password='secret',
+        )
+        recruiter = Customer.objects.create(
+            user=recruiter_user,
+            mobile='1111111111',
+            address='Hiring office',
+            role=Customer.RECRUITER,
+        )
+        self.job.posted_by = recruiter
+        self.job.save(update_fields=['posted_by'])
+        application = AppliedJob.objects.create(
+            customer=self.customer,
+            job=self.job,
+            status='Submitted',
+        )
+        self.client.force_login(recruiter_user)
+
+        response = self.client.post(
+            reverse('update_application_status', args=[application.id]),
+            {'status': 'Submitted'},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse('recruiter_applications', args=[self.job.id]),
+        )
+        self.assertEqual(mail.outbox, [])
 
     def test_job_posting_form_validates_required_and_numeric_fields(self):
         staff_user = get_user_model().objects.create_user(

@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
+from django.utils import timezone
 
 # Create your models here.
 class Customer(models.Model):
@@ -21,6 +22,16 @@ class Customer(models.Model):
     mobile = models.CharField(max_length=10)
     address = models.CharField(max_length=250)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=CANDIDATE)
+    company_legal_name = models.CharField(max_length=200, blank=True)
+    company_website = models.URLField(max_length=500, blank=True)
+    company_registration_number = models.CharField(max_length=100, blank=True)
+    business_email = models.EmailField(blank=True)
+    professional_title = models.CharField(max_length=120, blank=True)
+    professional_summary = models.TextField(blank=True)
+    skills = models.CharField(max_length=300, blank=True)
+    experience = models.TextField(blank=True)
+    portfolio_url = models.URLField(max_length=500, blank=True)
+    resume = models.FileField(upload_to='candidate-resumes/%Y/%m/', blank=True)
 
     @property
     def username(self):
@@ -63,6 +74,20 @@ class JobNotification(models.Model):
     job_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Active')
     company_logo = models.URLField(max_length=500, blank=True, default='https://images.unsplash.com/photo-1560179707-f14e90ef3623')
     posted_by = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True)
+
+    @property
+    def accepts_applications(self):
+        return (
+            self.job_status == 'Active'
+            and (
+                self.application_deadline is None
+                or self.application_deadline >= timezone.localdate()
+            )
+        )
+
+    @property
+    def effective_status(self):
+        return 'Active' if self.accepts_applications else 'Closed'
 
 
 class SavedJob(models.Model):

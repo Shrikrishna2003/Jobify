@@ -56,10 +56,34 @@
             <option value="candidate" {% if form.role.value == 'candidate' %}selected{% endif %}>Candidate</option>
             <option value="recruiter" {% if form.role.value == 'recruiter' %}selected{% endif %}>Recruiter (requires admin approval)</option>
         </select>
+        <section id="recruiter-details" class="recruiter-details" hidden>
+            <h4>Company verification details</h4>
+            <p>Staff will review these details before approving recruiter access.</p>
+            <label for="company-legal-name">Legal company name</label>
+            <input id="company-legal-name" type="text" name="company_legal_name" maxlength="200" value="{{ form.company_legal_name.value|default:'' }}">
+            <label for="company-website">Company website</label>
+            <input id="company-website" type="url" name="company_website" maxlength="500" value="{{ form.company_website.value|default:'' }}" placeholder="https://example.com">
+            <label for="company-registration-number">Company registration number</label>
+            <input id="company-registration-number" type="text" name="company_registration_number" maxlength="100" value="{{ form.company_registration_number.value|default:'' }}">
+            <label for="business-email">Business contact email</label>
+            <input id="business-email" type="email" name="business_email" value="{{ form.business_email.value|default:'' }}">
+        </section>
         <br><br>
         <button type="submit">SIGN UP</button>
     </form>
     <script>
+        var roleField = document.getElementById('role');
+        var recruiterDetails = document.getElementById('recruiter-details');
+        function updateRecruiterFields() {
+            var isRecruiter = roleField.value === 'recruiter';
+            recruiterDetails.hidden = !isRecruiter;
+            recruiterDetails.querySelectorAll('input').forEach(function (field) {
+                field.required = isRecruiter;
+            });
+        }
+        roleField.addEventListener('change', updateRecruiterFields);
+        updateRecruiterFields();
+
         document.querySelectorAll('.password-toggle').forEach(function (toggle) {
             toggle.addEventListener('click', function () {
                 var input = document.getElementById(toggle.getAttribute('aria-controls'));

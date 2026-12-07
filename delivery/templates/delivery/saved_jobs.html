@@ -58,13 +58,13 @@
                         <strong>{{ entry.job.salary_package }}</strong>
                     </td>
                     <td>
-                        <span class="badge {% if entry.job.job_status == 'Active' %}badge-active{% else %}badge-closed{% endif %}">
-                            {{ entry.job.job_status }}
+                        <span class="badge {% if entry.job.accepts_applications %}badge-active{% else %}badge-closed{% endif %}">
+                            {{ entry.job.effective_status }}
                         </span>
                     </td>
                     <td class="ops">
                         <a href="{% url 'job_details' entry.job.id username %}" class="btn">View Details</a>
-                        {% if entry.job.job_status == 'Active' %}
+                        {% if entry.job.accepts_applications %}
                         <a href="{% url 'apply_job' entry.job.id username %}" class="btn btn-success">Apply Now</a>
                         {% endif %}
                         <form method="post" action="{% url 'remove_saved_job' entry.job.id username %}">

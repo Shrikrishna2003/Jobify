@@ -74,7 +74,7 @@
             {{ job.application_deadline|default:"Ongoing" }}
           </small>
           <br>
-          <span>{{ job.job_status }}</span>
+          <span>{{ job.effective_status }}</span>
         </td>
         <td class="job-actions">
           <a href="{% url 'open_update_job' job.id %}" class="btn">Update Job</a>

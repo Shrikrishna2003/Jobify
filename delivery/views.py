@@ -1,11 +1,16 @@
+import logging
+import smtplib
 from functools import wraps
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.core.files.base import ContentFile
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.http import FileResponse, HttpResponse, Http404
 from django.db.models import Q
@@ -15,11 +20,14 @@ from django.views.decorators.http import require_POST
 from .forms import (
     ApplicationForm,
     ApplicationStatusForm,
+    CandidateProfileForm,
     JobNotificationForm,
     JobSearchForm,
     SignupForm,
 )
 from .models import AppliedJob, Customer, JobNotification, SavedJob
+
+logger = logging.getLogger(__name__)
 
 
 def role_required(role):
@@ -360,10 +368,58 @@ def update_application_status(request, application_id):
         AppliedJob.objects.filter(job__in=_managed_jobs(request.user)),
         pk=application_id,
     )
+    previous_status = application.status
     form = ApplicationStatusForm(request.POST, instance=application)
     if form.is_valid():
         form.save()
-        messages.success(request, 'Application status updated.')
+        if application.status != previous_status:
+            recipient = application.customer.user.email
+            if not recipient:
+                messages.warning(
+                    request,
+                    'Status updated, but the candidate has no email address to notify.',
+                )
+            else:
+                try:
+                    sent_count = send_mail(
+                        subject='Jobify application status update',
+                        message=(
+                            f'Hello {application.customer.username},\n\n'
+                            f'Your application for {application.job.job_title} at '
+                            f'{application.job.company_name} has been updated from '
+                            f'{previous_status} to {application.status}.\n'
+                        ),
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        recipient_list=[recipient],
+                        fail_silently=False,
+                    )
+                except (OSError, smtplib.SMTPException):
+                    logger.exception(
+                        'Could not email candidate %s about application %s status change',
+                        application.customer_id,
+                        application.pk,
+                    )
+                    messages.error(
+                        request,
+                        'Status was updated, but the email notification could not be sent.',
+                    )
+                else:
+                    if sent_count == 1:
+                        messages.success(
+                            request,
+                            'Application status updated and candidate notified.',
+                        )
+                    else:
+                        logger.error(
+                            'Email backend accepted no message for application %s status change',
+                            application.pk,
+                        )
+                        messages.error(
+                            request,
+                            'Status was updated, but the email backend did not accept the notification.',
+                        )
+        else:
+            messages.success(request, 'Application status is unchanged.')
     else:
         for error_list in form.errors.values():
             for error in error_list:
@@ -394,6 +450,43 @@ def resume_download(request, application_id):
         application.resume.open('rb'),
         as_attachment=True,
         filename=Path(application.resume.name).name,
+    )
+
+
+@role_required(Customer.CANDIDATE)
+def candidate_profile(request, username):
+    customer = _customer_for_user(request, username)
+    form = CandidateProfileForm(
+        request.POST if request.method == 'POST' else None,
+        request.FILES if request.method == 'POST' else None,
+        instance=customer,
+    )
+    if request.method == 'POST' and form.is_valid():
+        old_resume_name = customer.resume.name
+        old_resume_storage = customer.resume.storage
+        customer = form.save()
+        if old_resume_name and customer.resume.name != old_resume_name:
+            old_resume_storage.delete(old_resume_name)
+        messages.success(request, 'Your candidate profile was updated.')
+        return redirect('candidate_profile', username=username)
+    return render(request, 'delivery/candidate_profile.html', {
+        'form': form,
+        'username': username,
+        'has_resume': bool(customer.resume),
+    })
+
+
+@role_required(Customer.CANDIDATE)
+def candidate_resume_download(request, username):
+    customer = _customer_for_user(request, username)
+    if not customer.resume:
+        raise Http404('No resume is saved in this profile.')
+    if not customer.resume.storage.exists(customer.resume.name):
+        raise Http404('The resume file is not available.')
+    return FileResponse(
+        customer.resume.open('rb'),
+        as_attachment=True,
+        filename=Path(customer.resume.name).name,
     )
 
 
@@ -444,7 +537,10 @@ def saved_jobs(request, username):
 @role_required(Customer.CANDIDATE)
 def apply_job(request, job_id, username):
     customer = _customer_for_user(request, username)
-    job = get_object_or_404(JobNotification, id=job_id, job_status='Active')
+    job = get_object_or_404(JobNotification, id=job_id)
+    if not job.accepts_applications:
+        messages.error(request, 'Applications are closed for this job.')
+        return redirect('job_details', job_id=job.id, username=username)
     if AppliedJob.objects.filter(customer=customer, job=job).exists():
         return HttpResponse("You have already applied for this job.")
 
@@ -456,13 +552,31 @@ def apply_job(request, job_id, username):
         application = form.save(commit=False)
         application.customer = customer
         application.job = job
+        used_profile_resume = not application.resume and bool(customer.resume)
+        if used_profile_resume:
+            customer.resume.open('rb')
+            try:
+                application.resume.save(
+                    Path(customer.resume.name).name,
+                    ContentFile(customer.resume.read()),
+                    save=False,
+                )
+            finally:
+                customer.resume.close()
         application.save()
-        messages.success(request, 'Your application was submitted.')
+        if used_profile_resume:
+            messages.success(
+                request,
+                'Your application was submitted using your saved profile resume.',
+            )
+        else:
+            messages.success(request, 'Your application was submitted.')
         return redirect('application_history', username=username)
     return render(request, 'delivery/apply_job.html', {
         'form': form,
         'job': job,
         'username': username,
+        'has_profile_resume': bool(customer.resume),
     })
 
 

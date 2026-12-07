@@ -23,7 +23,8 @@
                 <thead>
                     <tr>
                         <th>Username</th>
-                        <th>Email</th>
+                        <th>Account email</th>
+                        <th>Company verification details</th>
                         <th>Requested</th>
                         <th>Action</th>
                     </tr>
@@ -33,6 +34,14 @@
                     <tr>
                         <td>{{ customer.username }}</td>
                         <td>{{ customer.email }}</td>
+                        <td>
+                            <strong>{{ customer.company_legal_name }}</strong><br>
+                            <a href="{{ customer.company_website }}" target="_blank" rel="noopener noreferrer">
+                                {{ customer.company_website }}
+                            </a><br>
+                            Registration: {{ customer.company_registration_number }}<br>
+                            Business email: <a href="mailto:{{ customer.business_email }}">{{ customer.business_email }}</a>
+                        </td>
                         <td>{{ customer.user.date_joined|date:"M d, Y" }}</td>
                         <td class="action-cell">
                             <form method="post" action="{% url 'approve_recruiter' customer.id %}">
@@ -47,7 +56,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4" class="empty-state">There are no pending recruiter requests.</td>
+                        <td colspan="5" class="empty-state">There are no pending recruiter requests.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

@@ -1,0 +1,35 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Candidate Profile</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+    <main class="page-container">
+        <h1>My Candidate Profile</h1>
+        <nav class="page-nav">
+            <a href="{% url 'job_seeker_home' username %}" class="button button-secondary">Back to jobs</a>
+        </nav>
+
+        {% for message in messages %}
+            <p class="notice notice-{{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+
+        {% if has_resume %}
+            <p>
+                Current resume:
+                <a href="{% url 'candidate_resume_download' username %}">Download saved resume</a>
+            </p>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" class="form-card">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="button button-primary">Save profile</button>
+        </form>
+    </main>
+</body>
+</html>

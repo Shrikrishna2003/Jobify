@@ -27,6 +27,8 @@ urlpatterns = [
     path('recruiter/jobs/<int:job_id>/applications/', views.recruiter_applications, name='recruiter_applications'),
     path('applications/<int:application_id>/status/', views.update_application_status, name='update_application_status'),
     path('applications/<int:application_id>/resume/', views.resume_download, name='resume_download'),
+    path('profile/<str:username>/', views.candidate_profile, name='candidate_profile'),
+    path('profile/<str:username>/resume/', views.candidate_resume_download, name='candidate_resume_download'),
     
     #user urls
     path('job_details/<int:job_id>/<str:username>/', views.job_details, name="job_details"),

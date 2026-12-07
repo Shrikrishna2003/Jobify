@@ -11,7 +11,11 @@
     <main class="page-container">
         <h1>Apply for {{ job.job_title }}</h1>
         <p>{{ job.company_name }} · {{ job.job_location }}</p>
-        <p>Attach a PDF or DOCX resume, up to 5 MB. Uploading a resume is optional.</p>
+        {% if has_profile_resume %}
+            <p>Your saved profile resume will be used unless you upload a different one. Accepted formats: PDF or DOCX, up to 5 MB.</p>
+        {% else %}
+            <p>Attach a PDF or DOCX resume, up to 5 MB. Uploading a resume is optional.</p>
+        {% endif %}
 
         <form method="post" enctype="multipart/form-data" action="{% url 'apply_job' job.id username %}" class="form-card">
             {% csrf_token %}

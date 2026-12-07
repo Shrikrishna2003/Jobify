@@ -29,8 +29,8 @@
                 <h2 class="inline-633c2606f6">{{ job.job_title }}</h2>
                 <h4 class="inline-5d4c394ae5">{{ job.company_name }}</h4>
                 <div class="inline-91d9a57eba">
-                    <span class="badge {% if job.job_status == 'Active' %}badge-active{% else %}badge-closed{% endif %}">
-                        {{ job.job_status }}
+                    <span class="badge {% if job.accepts_applications %}badge-active{% else %}badge-closed{% endif %}">
+                        {{ job.effective_status }}
                     </span>
                     <span class="badge {% if job.employment_type == 'Full-Time' %}badge-fulltime{% elif job.employment_type == 'Internship' %}badge-internship{% else %}badge-parttime{% endif %}">
                         {{ job.employment_type }}
@@ -108,10 +108,12 @@
         <div class="inline-fcf16567f1">
             {% if is_applied %}
                 <span class="badge badge-active inline-8a3fb49a63">Already Applied</span>
-            {% else %}
+            {% elif job.accepts_applications %}
                 <a href="{% url 'apply_job' job.id username %}" class="btn btn-success">
                     Apply for this Job
                 </a>
+            {% else %}
+                <span class="badge badge-closed">Applications Closed</span>
             {% endif %}
 
             {% if is_saved %}

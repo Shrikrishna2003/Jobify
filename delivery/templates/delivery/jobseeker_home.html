@@ -20,6 +20,7 @@
     <div class="inline-6ebc440568">
       <a href="{% url 'saved_jobs' username %}" class="inline-97063e77aa">SAVED JOBS</a>
       <a href="{% url 'application_history' username %}" class="inline-97063e77aa">MY APPLICATIONS</a>
+      <a href="{% url 'candidate_profile' username %}" class="inline-97063e77aa">MY PROFILE</a>
       <a href="{% url 'signout' %}" class="inline-7a41861245">LOG OUT</a>
     </div>
   </div>
@@ -121,13 +122,13 @@
           </td>
           <td class="inline-44f986c750">
             <small class="inline-75d4816d90">{{ job.application_deadline|default:"Ongoing" }}</small><br>
-            {% if job.job_status == 'Active' %}
+            {% if job.accepts_applications %}
             <span class="inline-c67f89bd33">
-              {{ job.job_status }}
+              {{ job.effective_status }}
             </span>
             {% else %}
             <span class="inline-687f57df3d">
-              {{ job.job_status }}
+              {{ job.effective_status }}
             </span>
             {% endif %}
           </td>
@@ -149,8 +150,10 @@
 
               {% if job.id in applied_job_ids %}
               <span class="badge-applied inline-11f4449ed6">Applied</span>
-              {% else %}
+              {% elif job.accepts_applications %}
               <a href="{% url 'apply_job' job.id username %}" class="inline-cdc925de83">Apply Now</a>
+              {% else %}
+              <span class="badge-closed">Applications Closed</span>
               {% endif %}
             </div>
           </td>

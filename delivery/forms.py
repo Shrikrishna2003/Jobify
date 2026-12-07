@@ -14,10 +14,27 @@ class SignupForm(UserCreationForm):
     email = forms.EmailField()
     mobile = forms.CharField(max_length=10)
     address = forms.CharField(max_length=250, widget=forms.Textarea)
+    company_legal_name = forms.CharField(max_length=200, required=False)
+    company_website = forms.URLField(max_length=500, required=False)
+    company_registration_number = forms.CharField(max_length=100, required=False)
+    business_email = forms.EmailField(required=False)
     role = forms.ChoiceField(choices=(
         (Customer.CANDIDATE, 'Candidate'),
         ('recruiter', 'Recruiter (requires approval)'),
     ))
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('role') == 'recruiter':
+            for field_name in (
+                'company_legal_name',
+                'company_website',
+                'company_registration_number',
+                'business_email',
+            ):
+                if not cleaned_data.get(field_name):
+                    self.add_error(field_name, 'This field is required for recruiter verification.')
+        return cleaned_data
 
     class Meta:
         model = get_user_model()
@@ -38,6 +55,13 @@ class SignupForm(UserCreationForm):
                         if self.cleaned_data['role'] == 'recruiter'
                         else Customer.CANDIDATE
                     ),
+                    company_legal_name=self.cleaned_data.get('company_legal_name', ''),
+                    company_website=self.cleaned_data.get('company_website', ''),
+                    company_registration_number=self.cleaned_data.get(
+                        'company_registration_number',
+                        '',
+                    ),
+                    business_email=self.cleaned_data.get('business_email', ''),
                 )
         return user
 
@@ -91,6 +115,35 @@ def validate_resume_file(upload):
                 raise ValidationError('The uploaded file is not a valid DOCX.')
     finally:
         upload.seek(0)
+
+
+class CandidateProfileForm(forms.ModelForm):
+    resume = forms.FileField(
+        required=False,
+        validators=[validate_resume_file],
+        help_text='Optional PDF or DOCX file, maximum 5 MB.',
+        widget=forms.FileInput(attrs={
+            'accept': '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        }),
+    )
+
+    class Meta:
+        model = Customer
+        fields = (
+            'mobile',
+            'address',
+            'professional_title',
+            'professional_summary',
+            'skills',
+            'experience',
+            'portfolio_url',
+            'resume',
+        )
+        widgets = {
+            'address': forms.Textarea(attrs={'rows': 3}),
+            'professional_summary': forms.Textarea(attrs={'rows': 4}),
+            'experience': forms.Textarea(attrs={'rows': 4}),
+        }
 
 
 class ApplicationForm(forms.ModelForm):

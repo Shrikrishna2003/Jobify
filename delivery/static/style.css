@@ -2039,12 +2039,6 @@ body.page-show-job td:last-child:not([colspan]) a:last-of-type {
 body.page-show-job td:last-child:not([colspan]) a.btn {
             padding: 8px 14px;
         }
-body.page-show-job td:last-child:not([colspan]) a:nth-of-type(2) {
-            color: var(--danger);
-        }
-body.page-show-job td:last-child:not([colspan]) a:nth-of-type(2):hover {
-            color: #9f382f;
-        }
 body.page-show-job td[colspan] {
             padding: 48px 20px;
             text-align: center;
@@ -3033,8 +3027,21 @@ body.page-saved-jobs .inline-d308842b0f {text-align: center; padding: 30px;}
 body.page-show-job.inline-677c77b5b5,
 body.page-show-job .inline-677c77b5b5 {margin-bottom: 20px;}
 
-body.page-show-job.inline-4a09699788,
-body.page-show-job .inline-4a09699788 {white-space: nowrap;}
+body.page-show-job .job-actions {min-width: 160px; white-space: normal;}
+body.page-show-job .job-actions .inline-form {
+    position: static;
+    overflow: visible;
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+body.page-show-job .job-actions .inline-form::before {content: none;}
+body.page-show-job .job-actions > a,
+body.page-show-job .job-actions .inline-form button {width: 100%;}
+body.page-show-job .job-actions .inline-form button {margin: 0;}
 
 body.page-view-details.inline-779f053fd9,
 body.page-view-details .inline-779f053fd9 {margin: 0; text-align: left;}

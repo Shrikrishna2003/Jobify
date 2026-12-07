@@ -76,13 +76,13 @@
           <br>
           <span>{{ job.job_status }}</span>
         </td>
-        <td class="inline-4a09699788">
+        <td class="job-actions">
           <a href="{% url 'open_update_job' job.id %}" class="btn">Update Job</a>
           <form method="post" action="{% url 'delete_job' job.id %}" class="inline-form">
             {% csrf_token %}
             <button type="submit" class="button button-danger">Delete Job</button>
           </form>
-          <a href="{% url 'recruiter_applications' job.id %}">Applications</a>
+          <a href="{% url 'recruiter_applications' job.id %}" class="btn">Applications</a>
         </td>
       </tr>
       {% empty %}

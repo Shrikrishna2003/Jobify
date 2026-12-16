@@ -170,5 +170,56 @@
   </div>
   {% include 'delivery/pagination.html' %}
 
+  <h3 class="inline-09efdacda1">More Jobs from Arbeitnow ({{ arbeitnow_jobs.paginator.count }})</h3>
+  {% if arbeitnow_error %}
+  <p class="form-errors" role="alert">{{ arbeitnow_error }}</p>
+  {% endif %}
+  <div class="inline-3f065aa9cc">
+    <table class="inline-56d3f32ba5">
+      <thead>
+        <tr>
+          <th class="inline-598517c878">Job &amp; Company</th>
+          <th class="inline-598517c878">Location &amp; Work Mode</th>
+          <th class="inline-598517c878">Job Type &amp; Skills</th>
+          <th class="inline-d31474e17c">Apply</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in arbeitnow_jobs %}
+        <tr>
+          <td class="inline-44f986c750">
+            <strong>{{ job.title }}</strong><br>
+            <span class="inline-12698af28c">{{ job.company_name }}</span>
+            {% if job.description %}<br><small class="inline-75d4816d90">{{ job.description|truncatechars:240 }}</small>{% endif %}
+          </td>
+          <td class="inline-44f986c750">
+            {{ job.location }}{% if job.remote %}<br><span>Remote</span>{% endif %}
+          </td>
+          <td class="inline-44f986c750">
+            {{ job.job_types|join:", "|default:"Not specified" }}<br>
+            <small class="inline-75d4816d90">{{ job.tags|join:", " }}</small>
+          </td>
+          <td class="inline-dd61ba0724">
+            <a href="{{ job.url }}" class="inline-cdc925de83" target="_blank" rel="noopener noreferrer">Apply on Arbeitnow</a>
+          </td>
+        </tr>
+        {% empty %}
+        {% if not arbeitnow_error %}
+        <tr>
+          <td colspan="4" class="inline-b1324f67bb">No matching Arbeitnow jobs found.</td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if arbeitnow_previous_page_url or arbeitnow_next_page_url %}
+  <nav class="pagination" aria-label="Arbeitnow job pagination">
+    {% if arbeitnow_previous_page_url %}<a href="{{ arbeitnow_previous_page_url }}">Previous</a>{% endif %}
+    <span>Page {{ arbeitnow_jobs.number }} of {{ arbeitnow_jobs.paginator.num_pages }}</span>
+    {% if arbeitnow_next_page_url %}<a href="{{ arbeitnow_next_page_url }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+
 </body>
 </html>

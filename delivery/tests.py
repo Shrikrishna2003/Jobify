@@ -1,14 +1,23 @@
 from datetime import timedelta
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 from django.core import mail
+from django.core.cache import cache
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .forms import ApplicationForm
+from .arbeitnow import (
+    ARBEITNOW_API_URL,
+    ARBEITNOW_CACHE_KEY,
+    ARBEITNOW_STALE_CACHE_KEY,
+    ArbeitNowAPIError,
+    fetch_arbeitnow_jobs,
+)
 from .models import AppliedJob, Customer, JobNotification, SavedJob
 
 
@@ -27,6 +36,12 @@ class JobDetailsViewTests(TestCase):
             address='Example address',
         )
         self.client.force_login(self.user)
+        arbeitnow_fetch_patcher = patch(
+            'delivery.views.fetch_arbeitnow_jobs',
+            return_value=[],
+        )
+        arbeitnow_fetch_patcher.start()
+        self.addCleanup(arbeitnow_fetch_patcher.stop)
         self.job = JobNotification.objects.create(
             job_title='Software Engineer',
             company_name='Example Corp',
@@ -65,6 +80,45 @@ class JobDetailsViewTests(TestCase):
             self.client.get(reverse('job_seeker_home', args=[self.customer.username])),
             'Save Job',
         )
+
+    def test_stale_signin_csrf_token_returns_to_fresh_signin_form(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.get(reverse('open_signin'))
+        stale_token = csrf_client.cookies['csrftoken'].value
+
+        login_response = csrf_client.post(reverse('signin'), {
+            'csrfmiddlewaretoken': stale_token,
+            'username': 'Krish',
+            'password': 'secret',
+        })
+
+        self.assertEqual(login_response.status_code, 302)
+        self.assertNotEqual(
+            csrf_client.cookies['csrftoken'].value,
+            stale_token,
+        )
+
+        stale_response = csrf_client.post(reverse('signin'), {
+            'csrfmiddlewaretoken': stale_token,
+            'username': 'Krish',
+            'password': 'secret',
+        })
+        self.assertRedirects(
+            stale_response,
+            reverse('open_signin'),
+            fetch_redirect_response=False,
+        )
+
+        fresh_form = csrf_client.get(reverse('open_signin'))
+        self.assertContains(fresh_form, 'Your sign-in form is out of date.')
+
+        fresh_token = csrf_client.cookies['csrftoken'].value
+        fresh_response = csrf_client.post(reverse('signin'), {
+            'csrfmiddlewaretoken': fresh_token,
+            'username': 'Krish',
+            'password': 'secret',
+        })
+        self.assertEqual(fresh_response.status_code, 302)
 
     def test_signup_hashes_password_and_starts_a_session(self):
         self.client.logout()
@@ -649,6 +703,123 @@ class JobDetailsViewTests(TestCase):
         self.assertEqual(len(response.context['jobs']), 10)
         self.assertContains(response, 'Page 1 of 2')
         self.assertContains(response, 'page=2')
+
+    def test_jobseeker_home_lists_searchable_arbeitnow_jobs(self):
+        arbeitnow_jobs = [
+            {
+                'title': 'Cloud Engineer',
+                'company_name': 'Example Cloud',
+                'description': 'Build cloud systems.',
+                'location': 'London',
+                'remote': True,
+                'url': 'https://arbeitnow.co.uk/jobs/cloud-engineer',
+                'tags': ['Infrastructure'],
+                'job_types': ['Permanent employment'],
+                'posted_at': None,
+            },
+            {
+                'title': 'QA Engineer',
+                'company_name': 'Other Company',
+                'description': '',
+                'location': 'Bristol',
+                'remote': False,
+                'url': 'https://arbeitnow.co.uk/jobs/qa-engineer',
+                'tags': ['Testing'],
+                'job_types': ['Full-time'],
+                'posted_at': None,
+            },
+        ]
+        with patch(
+            'delivery.views.fetch_arbeitnow_jobs',
+            return_value=arbeitnow_jobs,
+        ):
+            response = self.client.get(
+                reverse('job_seeker_home', args=[self.customer.username]),
+                {'q': 'Cloud'},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Cloud Engineer')
+        self.assertContains(response, 'Apply on Arbeitnow')
+        self.assertContains(
+            response,
+            'href="https://arbeitnow.co.uk/jobs/cloud-engineer"',
+        )
+        self.assertNotContains(response, 'QA Engineer')
+
+    def test_arbeitnow_failure_is_shown_without_breaking_local_jobs(self):
+        with patch(
+            'delivery.views.fetch_arbeitnow_jobs',
+            side_effect=ArbeitNowAPIError('API unavailable'),
+        ):
+            response = self.client.get(
+                reverse('job_seeker_home', args=[self.customer.username])
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Arbeitnow listings are temporarily unavailable.')
+        self.assertContains(response, 'Software Engineer')
+
+    def test_cached_arbeitnow_jobs_are_shown_if_refresh_fails(self):
+        cached_job = {
+            'title': 'Cached Platform Engineer',
+            'company_name': 'Example Ltd',
+            'description': 'Build systems.',
+            'location': 'Remote',
+            'remote': True,
+            'url': 'https://arbeitnow.co.uk/jobs/cached-platform-engineer',
+            'tags': ['Cloud'],
+            'job_types': ['Full-time'],
+            'posted_at': None,
+        }
+        with patch(
+            'delivery.views.fetch_arbeitnow_jobs',
+            side_effect=ArbeitNowAPIError(
+                'upstream unavailable',
+                stale_jobs=[cached_job],
+            ),
+        ):
+            response = self.client.get(
+                reverse('job_seeker_home', args=[self.customer.username])
+            )
+
+        self.assertContains(response, 'Cached Platform Engineer')
+        self.assertContains(
+            response,
+            'Showing cached Arbeitnow listings because current listings could not be refreshed.',
+        )
+
+    @patch('delivery.arbeitnow.requests.get')
+    def test_arbeitnow_client_normalizes_jobs_and_uses_cache(self, mock_get):
+        cache.delete(ARBEITNOW_CACHE_KEY)
+        cache.delete(ARBEITNOW_STALE_CACHE_KEY)
+        self.addCleanup(cache.delete, ARBEITNOW_CACHE_KEY)
+        self.addCleanup(cache.delete, ARBEITNOW_STALE_CACHE_KEY)
+        response = Mock()
+        response.json.return_value = {
+            'data': [{
+                'title': 'Platform Engineer',
+                'company_name': 'Example Ltd',
+                'description': '<p>Build <strong>reliable</strong> systems.</p>',
+                'location': 'London',
+                'remote': True,
+                'url': 'https://arbeitnow.co.uk/jobs/platform-engineer',
+                'tags': ['Cloud'],
+                'job_types': ['Full-time'],
+                'created_at': 1700000000,
+            }],
+        }
+        mock_get.return_value = response
+
+        jobs = fetch_arbeitnow_jobs()
+        cached_jobs = fetch_arbeitnow_jobs()
+
+        self.assertEqual(jobs, cached_jobs)
+        self.assertEqual(mock_get.call_count, 1)
+        mock_get.assert_called_once_with(ARBEITNOW_API_URL, timeout=(3.05, 10))
+        self.assertEqual(jobs[0]['title'], 'Platform Engineer')
+        self.assertEqual(jobs[0]['description'], 'Build reliable systems.')
+        self.assertTrue(jobs[0]['remote'])
 
     def test_apply_job_reports_existing_application(self):
         AppliedJob.objects.create(customer=self.customer, job=self.job)

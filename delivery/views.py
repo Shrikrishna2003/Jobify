@@ -16,6 +16,7 @@ from django.http import FileResponse, HttpResponse, Http404
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.views.csrf import csrf_failure as default_csrf_failure
 
 from .forms import (
     ApplicationForm,
@@ -25,9 +26,24 @@ from .forms import (
     JobSearchForm,
     SignupForm,
 )
+from .arbeitnow import ArbeitNowAPIError, fetch_arbeitnow_jobs
 from .models import AppliedJob, Customer, JobNotification, SavedJob
 
 logger = logging.getLogger(__name__)
+
+
+def csrf_failure(request, reason=''):
+    if (
+        request.method == 'POST'
+        and request.resolver_match
+        and request.resolver_match.url_name == 'signin'
+    ):
+        messages.error(
+            request,
+            'Your sign-in form is out of date. Please try signing in again.',
+        )
+        return redirect('open_signin')
+    return default_csrf_failure(request, reason=reason)
 
 
 def role_required(role):
@@ -121,6 +137,8 @@ def _customer_for_user(request, username):
 def _render_jobseeker_home(request, customer):
     search_form = JobSearchForm(request.GET)
     jobs = JobNotification.objects.all().order_by('-posted_date', '-pk')
+    arbeitnow_jobs = []
+    arbeitnow_error = ''
     if search_form.is_valid():
         q = search_form.cleaned_data['q']
         location = search_form.cleaned_data['location']
@@ -137,12 +155,66 @@ def _render_jobseeker_home(request, customer):
             jobs = jobs.filter(experience_required__icontains=experience)
         if employment_type and employment_type != 'All':
             jobs = jobs.filter(employment_type=employment_type)
+        try:
+            arbeitnow_jobs = fetch_arbeitnow_jobs()
+        except ArbeitNowAPIError as error:
+            logger.warning('Arbeitnow listings are unavailable: %s', error)
+            if error.stale_jobs is not None:
+                arbeitnow_jobs = error.stale_jobs
+                arbeitnow_error = (
+                    'Showing cached Arbeitnow listings because current listings '
+                    'could not be refreshed.'
+                )
+            else:
+                arbeitnow_error = 'Arbeitnow listings are temporarily unavailable.'
+
+        if q:
+            arbeitnow_jobs = [
+                job for job in arbeitnow_jobs
+                if q.casefold() in job['title'].casefold()
+                or q.casefold() in job['company_name'].casefold()
+            ]
+        if location:
+            arbeitnow_jobs = [
+                job for job in arbeitnow_jobs
+                if location.casefold() in job['location'].casefold()
+            ]
+        if skills:
+            arbeitnow_jobs = [
+                job for job in arbeitnow_jobs
+                if skills.casefold() in ' '.join(job['tags']).casefold()
+            ]
+        if experience:
+            arbeitnow_jobs = [
+                job for job in arbeitnow_jobs
+                if experience.casefold() in (
+                    ' '.join(job['job_types']) + ' ' + job['description']
+                ).casefold()
+            ]
+        if employment_type and employment_type != 'All':
+            type_terms = {
+                'Full-Time': ('full-time', 'full time', 'permanent'),
+                'Part-Time': ('part-time', 'part time'),
+                'Internship': ('intern', 'internship'),
+            }[employment_type]
+            arbeitnow_jobs = [
+                job for job in arbeitnow_jobs
+                if any(
+                    term in ' '.join(job['job_types']).casefold()
+                    for term in type_terms
+                )
+            ]
     else:
         jobs = jobs.none()
 
     pagination = _pagination_context(request, jobs)
+    arbeitnow_pagination = _pagination_context(request, arbeitnow_jobs)
     context = {
         "jobs": pagination['page_obj'],
+        "arbeitnow_jobs": arbeitnow_pagination['page_obj'],
+        "arbeitnow_error": arbeitnow_error,
+        "arbeitnow_previous_page_url": arbeitnow_pagination['previous_page_url'],
+        "arbeitnow_next_page_url": arbeitnow_pagination['next_page_url'],
         "username": customer.username,
         "q": request.GET.get('q', ''),
         "location": request.GET.get('location', ''),

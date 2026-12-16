@@ -10,6 +10,11 @@
 </head>
 <body class="page-signin">
     <h3>SIGN IN below:</h3>
+    {% if messages %}
+        {% for message in messages %}
+        <p role="alert">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
     <form action="{% url 'signin' %}" method="post">
         {% csrf_token %}
         {% if error %}<p role="alert">{{ error }}</p>{% endif %}

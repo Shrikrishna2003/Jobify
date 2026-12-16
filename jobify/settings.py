@@ -157,6 +157,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LOGIN_URL = 'open_signin'
 LOGOUT_REDIRECT_URL = 'open_signin'
+CSRF_FAILURE_VIEW = 'delivery.views.csrf_failure'
 
 
 # Internationalization

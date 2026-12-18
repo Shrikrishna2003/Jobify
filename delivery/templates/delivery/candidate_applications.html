@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Applications | Jobify</title>
+
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-candidate-applications">
+    <h1>Candidate Applications ({{ applications.paginator.count }})</h1>
+    <p>Review candidates who have applied to your job postings.</p>
+
+    <nav>
+        <a href="{% url 'admin_home' %}">Admin dashboard</a>
+        <a href="{% url 'show_job' %}">Manage posted jobs</a>
+    </nav>
+    {% for message in messages %}
+        <p class="notice notice-{{ message.tags }}">{{ message }}</p>
+    {% endfor %}
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Candidate</th>
+                    <th>Email</th>
+                    <th>Mobile</th>
+                    <th>Job</th>
+                    <th>Company</th>
+                    <th>Applied date</th>
+                    <th>Resume</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for application in applications %}
+                <tr>
+                    <td>{{ application.customer.username }}</td>
+                    <td>{{ application.customer.email }}</td>
+                    <td>{{ application.customer.mobile }}</td>
+                    <td>{{ application.job.job_title }}</td>
+                    <td>{{ application.job.company_name }}</td>
+                    <td>{{ application.applied_at|date:"M d, Y" }}</td>
+                    <td>
+                        {% if application.resume %}
+                            <a href="{% url 'resume_download' application.id %}">Download resume</a>
+                        {% else %}
+                            Not provided
+                        {% endif %}
+                    </td>
+                    <td>{{ application.status }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="empty">No candidate applications have been submitted yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'delivery/pagination.html' %}
+</body>
+</html>

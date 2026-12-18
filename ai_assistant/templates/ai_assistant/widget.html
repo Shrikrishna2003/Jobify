@@ -1,0 +1,9 @@
+{% load static %}{% if request.user.is_authenticated %}
+<link rel="stylesheet" href="{% static 'ai_assistant/chat.css' %}">
+<div id="jobify-ai" hidden
+     data-history-url="{% url 'ai_history' %}"
+     data-chat-url="{% url 'ai_chat' %}"
+     data-reset-url="{% url 'ai_reset' %}"
+     data-csrf="{{ csrf_token }}"></div>
+<script src="{% static 'ai_assistant/chat.js' %}" defer></script>
+{% endif %}

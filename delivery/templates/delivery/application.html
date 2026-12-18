@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application History | Jobify</title>
+
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-application">
+    <div class="nav-bar">
+        <div>
+            <h3 class="header-title">Application History</h3>
+            <small class="header-sub">Candidate: {{ username }}</small>
+        </div>
+        <div class="nav-links">
+            <a href="{% url 'job_seeker_home' username %}" class="btn-nav">JOB LISTINGS</a>
+            <a href="{% url 'saved_jobs' username %}" class="btn-nav">SAVED JOBS</a>
+            <a href="{% url 'signout' %}" class="btn-nav btn-danger">LOG OUT</a>
+        </div>
+    </div>
+
+    <h2>Your Submitted Job Applications ({{ applied_jobs.paginator.count }})</h2>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Job Title &amp; Company</th>
+                    <th>Role &amp; Location</th>
+                    <th>Applied Date</th>
+                    <th>Status</th>
+                    <th>Resume</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applied_jobs %}
+                <tr>
+                    <td>
+                        <span class="strong">{{ app.job.job_title }}</span>
+                        <span class="company">{{ app.job.company_name }}</span>
+                    </td>
+                    <td>
+                        <span class="strong">{{ app.job.job_role }}</span>
+                        <span class="location">{{ app.job.job_location }}</span>
+                    </td>
+                    <td class="date">{{ app.applied_at|date:"M d, Y, h:i A" }}</td>
+                    <td>
+                        <span class="badge {% if app.status == 'Shortlisted' %}badge-active{% elif app.status != 'Submitted' %}badge-parttime{% endif %}">
+                            {{ app.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if app.resume %}
+                            <a href="{% url 'resume_download' app.id %}">Download</a>
+                        {% else %}
+                            Not provided
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'job_details' app.job.id username %}" class="btn btn-sm">View Job</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="empty">
+                        You have not submitted any job applications yet.
+                        <a href="{% url 'job_seeker_home' username %}">Browse and apply for jobs!</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'delivery/pagination.html' %}
+
+    <div class="back">
+        <a href="{% url 'job_seeker_home' username %}" class="btn-nav btn-lg">Back to Job Listings</a>
+    </div>
+{% include 'ai_assistant/widget.html' %}
+</body>
+</html>

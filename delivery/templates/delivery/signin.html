@@ -1,0 +1,52 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGN IN</title>
+
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-signin">
+    <h3>SIGN IN below:</h3>
+    {% if messages %}
+        {% for message in messages %}
+        <p role="alert">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+    <form action="{% url 'signin' %}" method="post">
+        {% csrf_token %}
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <label>Username </label>
+        <input type="text" name="username" autocomplete="username" required>
+        <br><br>
+        <label for="signin-password">Password</label>
+        <div class="password-field">
+            <input id="signin-password" type="password" name="password" autocomplete="current-password" required>
+            <button class="password-toggle" type="button" aria-label="Show password" aria-controls="signin-password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path class="eye-slash" d="M3 3l18 18"></path>
+                </svg>
+            </button>
+        </div>
+        <br><br>
+        <br><br>
+        <button type="submit">SIGN IN</button>
+        <button type="reset">CANCEL</button>
+    </form>
+    <script>
+        document.querySelectorAll('.password-toggle').forEach(function (toggle) {
+            toggle.addEventListener('click', function () {
+                var input = document.getElementById(toggle.getAttribute('aria-controls'));
+                var showPassword = input.type === 'password';
+                input.type = showPassword ? 'text' : 'password';
+                toggle.setAttribute('aria-pressed', String(showPassword));
+                toggle.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+            });
+        });
+    </script>
+</body>
+</html>

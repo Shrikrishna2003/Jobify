@@ -1,0 +1,101 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Job Notifications | Jobify</title>
+
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-show-job">
+  <h2>{% if is_recruiter %}Your Job Postings{% else %}Manage Posted Job Notifications{% endif %}</h2>
+  <p>{% if is_recruiter %}Post jobs and review applicants for your openings.{% else %}Admin panel to view, update, delete, and inspect all posted job notifications.{% endif %}</p>
+  <div class="inline-677c77b5b5">
+    <a href="{% url 'open_add_job' %}">POST NEW JOB</a>
+    {% if not is_recruiter %}<a href="{% url 'admin_home' %}">ADMIN DASHBOARD</a>{% endif %}
+    <a href="{% url 'signout' %}">LOG OUT</a>
+  </div>
+
+  <table border="1">
+    <thead>
+      <tr>
+        <th>Job Title & Company</th>
+        <th>Logo</th>
+        <th>Role & Skills</th>
+        <th>Location & Type</th>
+        <th>Experience & Openings</th>
+        <th>Salary Package</th>
+        <th>Deadline & Status</th>
+        <th>Operations</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for job in jobList %}
+      <tr>
+        <td>
+          <strong>{{ job.job_title }}</strong><br>
+          <span>{{ job.company_name }}</span>
+        </td>
+        <td>
+          {% if job.company_logo %}
+            <img
+              src="{{ job.company_logo }}"
+              class="logo-thumb"
+              alt="{{ job.company_name }} logo"
+              width="50"
+            >
+          {% else %}
+            No Logo
+          {% endif %}
+        </td>
+        <td>
+          <strong>{{ job.job_role }}</strong><br>
+          <small>
+            Skills: {{ job.required_skills|truncatechars:45 }}
+          </small>
+        </td>
+        <td>
+          {{ job.job_location }}<br>
+          <span>{{ job.employment_type }}</span>
+        </td>
+        <td>
+          {{ job.experience_required }}<br>
+          <small>
+            {{ job.number_of_openings }}
+            opening{{ job.number_of_openings|pluralize }}
+          </small>
+        </td>
+        <td>
+          <strong>{{ job.salary_package }}</strong>
+        </td>
+        <td>
+          <small>
+            {{ job.application_deadline|default:"Ongoing" }}
+          </small>
+          <br>
+          <span>{{ job.effective_status }}</span>
+        </td>
+        <td class="job-actions">
+          <a href="{% url 'open_update_job' job.id %}" class="btn">Update Job</a>
+          <form method="post" action="{% url 'delete_job' job.id %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="button button-danger">Delete Job</button>
+          </form>
+          <a href="{% url 'recruiter_applications' job.id %}" class="btn applications-btn">Applications</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8">
+          No job notifications posted yet.
+          <a href="{% url 'open_add_job' %}">Post the first job!</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include 'delivery/pagination.html' %}
+{% include 'ai_assistant/widget.html' %}
+</body>
+</html>

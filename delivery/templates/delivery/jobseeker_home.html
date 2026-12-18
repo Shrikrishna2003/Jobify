@@ -1,0 +1,226 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Seeker Home</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-jobseeker-home inline-b37b1ee83c">
+
+  <!-- Header Card -->
+  <div class="inline-b0af1c3b7c">
+    <div>
+     <h3 class="inline-c085c4d519">
+  Welcome, {{ username }}!
+</h3>
+      <small class="inline-74527e06ba">Explore live job alerts and track your career opportunities</small>
+    </div>
+    <div class="inline-6ebc440568">
+      <a href="{% url 'saved_jobs' username %}" class="inline-97063e77aa">SAVED JOBS</a>
+      <a href="{% url 'application_history' username %}" class="inline-97063e77aa">MY APPLICATIONS</a>
+      <a href="{% url 'candidate_profile' username %}" class="inline-97063e77aa">MY PROFILE</a>
+      <a href="{% url 'signout' %}" class="inline-7a41861245">LOG OUT</a>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="inline-8a226694e3">
+    <form action="" method="get" class="inline-acf8065a39">
+      <h4 class="inline-d8e1ecadba">Search &amp; Filter Job Notifications</h4>
+      {% if search_form.errors %}<div class="form-errors" role="alert">{{ search_form.errors }}</div>{% endif %}
+
+      <div class="inline-9eb2a8e587">
+        <div class="inline-041ab88a51">
+          <label for="q" class="inline-7736919721">Search Title / Company:</label>
+          <input type="text" id="q" name="q" value="{{ q|default:'' }}" placeholder="e.g. Software Engineer, Google..." class="inline-5e4b1cb574">
+        </div>
+
+        <div class="inline-041ab88a51">
+          <label for="location" class="inline-7736919721">Location:</label>
+          <input type="text" id="location" name="location" value="{{ location|default:'' }}" placeholder="e.g. Bangalore, Remote, Pune..." class="inline-5e4b1cb574">
+        </div>
+
+        <div class="inline-041ab88a51">
+          <label for="skills" class="inline-7736919721">Required Skills:</label>
+          <input type="text" id="skills" name="skills" value="{{ skills|default:'' }}" placeholder="e.g. Django, SQL, React..." class="inline-5e4b1cb574">
+        </div>
+
+        <div class="inline-041ab88a51">
+          <label for="experience" class="inline-7736919721">Experience:</label>
+          <input type="text" id="experience" name="experience" value="{{ experience|default:'' }}" placeholder="e.g. 0-2 years, 3+ years..." class="inline-5e4b1cb574">
+        </div>
+
+        <div class="inline-22221bb015">
+          <label for="employment_type" class="inline-7736919721">Employment Type:</label>
+          <select id="employment_type" name="employment_type" class="inline-5e4b1cb574">
+            <option value="All" {% if not employment_type or employment_type == 'All' %}selected{% endif %}>All</option>
+            <option value="Full-Time" {% if employment_type == 'Full-Time' %}selected{% endif %}>Full-Time</option>
+            <option value="Part-Time" {% if employment_type == 'Part-Time' %}selected{% endif %}>Part-Time</option>
+            <option value="Internship" {% if employment_type == 'Internship' %}selected{% endif %}>Internship</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="inline-d8369ddd33">
+        <button type="submit" class="inline-62d216fca2">Search Jobs</button>
+        {% if q or location or skills or experience or employment_type and employment_type != 'All' %}
+        <a href="?" class="inline-890e0a46ea">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Job Notifications Table -->
+  <h3 class="inline-09efdacda1">Latest Job Notifications ({{ jobs.paginator.count }})</h3>
+
+  <div class="inline-3f065aa9cc">
+    <table class="inline-56d3f32ba5">
+      <thead>
+        <tr>
+          <th class="inline-598517c878">Job Title &amp; Company</th>
+          <th class="inline-598517c878">Logo</th>
+          <th class="inline-598517c878">Role &amp; Skills</th>
+          <th class="inline-598517c878">Location &amp; Type</th>
+          <th class="inline-598517c878">Experience &amp; Salary</th>
+          <th class="inline-598517c878">Deadline &amp; Status</th>
+          <th class="inline-d31474e17c">Operations</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td class="inline-44f986c750">
+            <strong>{{ job.job_title }}</strong><br>
+            <span class="inline-12698af28c">{{ job.company_name }}</span>
+          </td>
+          <td class="inline-530b13965d">
+            {% if job.company_logo %}
+            <img src="{{ job.company_logo }}" alt="{{ job.company_name }}" class="inline-a341d2bde8">
+            {% endif %}
+          </td>
+          <td class="inline-44f986c750">
+            <strong>{{ job.job_role }}</strong><br>
+            <small class="inline-75d4816d90">Skills: {{ job.required_skills }}</small>
+          </td>
+          <td class="inline-44f986c750">
+            {{ job.job_location }}<br>
+            {% if job.employment_type == 'Full-Time' %}
+            <span class="inline-c9aa0637e1">
+              {{ job.employment_type }}
+            </span>
+            {% else %}
+            <span class="inline-459b5a66cb">
+              {{ job.employment_type }}
+            </span>
+            {% endif %}
+          </td>
+          <td class="inline-44f986c750">
+            {{ job.experience_required }}<br>
+            <strong>{{ job.salary_package }}</strong>
+          </td>
+          <td class="inline-44f986c750">
+            <small class="inline-75d4816d90">{{ job.application_deadline|default:"Ongoing" }}</small><br>
+            {% if job.accepts_applications %}
+            <span class="inline-c67f89bd33">
+              {{ job.effective_status }}
+            </span>
+            {% else %}
+            <span class="inline-687f57df3d">
+              {{ job.effective_status }}
+            </span>
+            {% endif %}
+          </td>
+          <td class="inline-dd61ba0724">
+            <div class="inline-55b3b2e00f">
+              <a href="{% url 'job_details' job.id username %}" class="inline-cdc925de83">View Details</a>
+
+              {% if job.id in saved_job_ids %}
+              <form method="post" action="{% url 'remove_saved_job' job.id username %}">
+                {% csrf_token %}
+                <button type="submit" class="inline-5bd1ba0310">Remove Saved</button>
+              </form>
+              {% else %}
+              <form method="post" action="{% url 'save_job' job.id username %}">
+                {% csrf_token %}
+                <button type="submit" class="inline-baf592b625">Save Job</button>
+              </form>
+              {% endif %}
+
+              {% if job.id in applied_job_ids %}
+              <span class="badge-applied inline-11f4449ed6">Applied</span>
+              {% elif job.accepts_applications %}
+              <a href="{% url 'apply_job' job.id username %}" class="inline-cdc925de83">Apply Now</a>
+              {% else %}
+              <span class="badge-closed">Applications Closed</span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="inline-b1324f67bb">
+            No job notifications found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'delivery/pagination.html' %}
+
+  <h3 class="inline-09efdacda1">More Jobs from Arbeitnow ({{ arbeitnow_jobs.paginator.count }})</h3>
+  {% if arbeitnow_error %}
+  <p class="form-errors" role="alert">{{ arbeitnow_error }}</p>
+  {% endif %}
+  <div class="inline-3f065aa9cc">
+    <table class="inline-56d3f32ba5">
+      <thead>
+        <tr>
+          <th class="inline-598517c878">Job &amp; Company</th>
+          <th class="inline-598517c878">Location &amp; Work Mode</th>
+          <th class="inline-598517c878">Job Type &amp; Skills</th>
+          <th class="inline-d31474e17c">Apply</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in arbeitnow_jobs %}
+        <tr>
+          <td class="inline-44f986c750">
+            <strong>{{ job.title }}</strong><br>
+            <span class="inline-12698af28c">{{ job.company_name }}</span>
+            {% if job.description %}<br><small class="inline-75d4816d90">{{ job.description|truncatechars:240 }}</small>{% endif %}
+          </td>
+          <td class="inline-44f986c750">
+            {{ job.location }}{% if job.remote %}<br><span>Remote</span>{% endif %}
+          </td>
+          <td class="inline-44f986c750">
+            {{ job.job_types|join:", "|default:"Not specified" }}<br>
+            <small class="inline-75d4816d90">{{ job.tags|join:", " }}</small>
+          </td>
+          <td class="inline-dd61ba0724">
+            <a href="{{ job.url }}" class="inline-cdc925de83" target="_blank" rel="noopener noreferrer">Apply on Arbeitnow</a>
+          </td>
+        </tr>
+        {% empty %}
+        {% if not arbeitnow_error %}
+        <tr>
+          <td colspan="4" class="inline-b1324f67bb">No matching Arbeitnow jobs found.</td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if arbeitnow_previous_page_url or arbeitnow_next_page_url %}
+  <nav class="pagination" aria-label="Arbeitnow job pagination">
+    {% if arbeitnow_previous_page_url %}<a href="{{ arbeitnow_previous_page_url }}">Previous</a>{% endif %}
+    <span>Page {{ arbeitnow_jobs.number }} of {{ arbeitnow_jobs.paginator.num_pages }}</span>
+    {% if arbeitnow_next_page_url %}<a href="{{ arbeitnow_next_page_url }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+
+{% include 'ai_assistant/widget.html' %}
+</body>
+</html>

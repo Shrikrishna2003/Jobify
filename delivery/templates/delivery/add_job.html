@@ -1,0 +1,28 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post Job Notification | Jobify</title>
+
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-add-job">
+
+    <h2>Post New Job Notification</h2>
+    <p>Fill in all details to publish a new job opportunity for candidates</p>
+
+    <form method="post" action="{% url 'add_job' %}">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Post Job Notification</button>
+    </form>
+
+    <div>
+        <a href="admin_home">Back to Admin Dashboard</a>
+    </div>
+
+{% include 'ai_assistant/widget.html' %}
+</body>
+</html>

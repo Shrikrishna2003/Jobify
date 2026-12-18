@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ job.job_title }} | Openings & Applicants</title>
+
+
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-manage-openings">
+    <h2>{{ job.job_title }} - {{ job.company_name }}</h2>
+    <p>Manage job details, additional openings, and candidate applications</p>
+
+    <div class="inline-60e3cc9190">
+        <a href="{% url 'open_update_job' job.id %}">EDIT THIS JOB</a>
+        <a href="{% url 'show_job' %}">ALL POSTED JOBS</a>
+        <a href="{% url 'admin_home' %}">ADMIN DASHBOARD</a>
+    </div>
+
+    <!-- Candidate Applications Section -->
+    <h3>Candidate Applications for this Job ({{ applications|length }})</h3>
+    <table border="1" class="inline-48db3fdd70">
+        <thead>
+            <tr>
+                <th>Applicant</th>
+                <th>Email</th>
+                <th>Mobile</th>
+                <th>Location</th>
+                <th>Applied Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in applications %}
+                <tr>
+                    <td><strong>{{ app.user.username }}</strong></td>
+                    <td>{{ app.applicant_email|default:app.user.email }}</td>
+                    <td>{{ app.applicant_mobile|default:app.user.mobile }}</td>
+                    <td>{{ app.applicant_address|default:app.user.address }}</td>
+                    <td>{{ app.applied_at|date:"M d, Y" }}</td>
+                    <td>
+                        <span class="badge badge-active">{{ app.status }}</span>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="6" class="inline-ab08effb0b">
+                        No applications received for this job yet.
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Additional Openings/Roles Under this Posting -->
+    <h3>Specialized Openings / Team Tracks</h3>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Track / Role</th>
+                <th>Image</th>
+                <th>Description</th>
+                <th>Base Package</th>
+                <th>Remote Friendly</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in itemList %}
+                <tr>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td class="inline-751069449a">
+                        <img src="{{ item.picture }}" class="logo-thumb" alt="Role image">
+                    </td>
+                    <td>{{ item.description }}</td>
+                    <td>₹{{ item.price }}</td>
+                    <td>
+                        <span class="badge {% if item.vegeterian %}badge-active{% else %}badge-parttime{% endif %}">
+                            {{ item.vegeterian|yesno:"Yes,No" }}
+                        </span>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5" class="inline-a2ecc9951d">
+                        No additional tracks added. You can add one below.
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Add track/opening form -->
+    <h3 class="inline-19cbb26875">Add New Team Track / Opening</h3>
+    <form action="{% url 'add_job_opening' job.id %}" method="post">
+        {% csrf_token %}
+        <label for="name">Track / Sub-Role Title:</label>
+        <input type="text" id="name" name="name" placeholder="e.g. Core API Team / Lead Track" required>
+
+        <label for="description">Track Responsibilities & Requirements:</label>
+        <textarea id="description" name="description" rows="3" placeholder="Describe track responsibilities..." required></textarea>
+
+        <label for="price">Starting Package / Budget (₹):</label>
+        <input type="number" id="price" name="price" step="1000" placeholder="e.g. 900000" required>
+
+        <label class="inline-471838c40b">
+            <input type="checkbox" id="vegeterian" name="vegeterian" class="inline-8a79fe5d61">
+            Remote Work Permitted
+        </label>
+
+        <label for="picture">Track Image URL:</label>
+        <input type="url" id="picture" name="picture" value="{{ job.company_logo }}">
+
+        <button type="submit" class="inline-4777511441">Add Track / Opening</button>
+    </form>
+{% include 'ai_assistant/widget.html' %}
+</body>
+</html>

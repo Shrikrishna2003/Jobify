@@ -1,0 +1,27 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Job Notification | Jobify</title>
+
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="page-update-job">
+    <h2>Update Job Notification</h2>
+    <p>
+  Modify hiring criteria, deadlines, and descriptions for
+  <strong>{{ job.job_title }}</strong>
+</p>
+<form action="{% url 'update_job' job.id %}" method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save Changes</button>
+</form>
+<br>
+<a href="{% url 'show_job' %}">Back to Manage Jobs</a>
+<a href="{% url 'admin_home' %}">Admin Dashboard</a>
+{% include 'ai_assistant/widget.html' %}
+</body>
+</html>

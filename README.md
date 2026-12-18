@@ -1,8 +1,16 @@
-# Jobify AI – AI-Powered Job Portal
+<h1 align="center">Jobify AI – AI-Powered Job Portal</h1>
 
-\<p align="center">   \<strong>An intelligent recruitment platform with a Gemini-powered AI assistant for candidates and recruiters.\</strong> \</p>
+<p align="center">
+  <strong>An intelligent recruitment platform with a Gemini-powered AI assistant for candidates and recruiters.</strong>
+</p>
 
-\<p align="center">   ![Python]\([https://img.shields.io/badge/Python-blue?logo=python](https://img.shields.io/badge/Python-blue?logo=python))   ![Django]\([https://img.shields.io/badge/Django-green?logo=django](https://img.shields.io/badge/Django-green?logo=django))   ![Google Gemini]\([https://img.shields.io/badge/Google-Gemini%20AI-4285F4?logo=google](https://img.shields.io/badge/Google-Gemini%20AI-4285F4?logo=google))   ![Database]\([https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-blue?logo=postgresql](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-blue?logo=postgresql))   ![AI]\([https://img.shields.io/badge/AI-Function%20Calling-purple](https://img.shields.io/badge/AI-Function%20Calling-purple)) \</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-blue?logo=python" alt="Python" />
+  <img src="https://img.shields.io/badge/Django-green?logo=django" alt="Django" />
+  <img src="https://img.shields.io/badge/Google-Gemini%20AI-4285F4?logo=google" alt="Google Gemini" />
+  <img src="https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-blue?logo=postgresql" alt="Database" />
+  <img src="https://img.shields.io/badge/AI-Function%20Calling-purple" alt="AI" />
+</p>
 
 ## 📌 Overview
 

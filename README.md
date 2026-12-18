@@ -2,7 +2,7 @@
 
 \<p align="center">   \<strong>An intelligent recruitment platform with a Gemini-powered AI assistant for candidates and recruiters.\</strong> \</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Python-3.12%2B-blue?logo=python](https://img.shields.io/badge/Python-3.12%2B-blue?logo=python)" />   \<img src="[https://img.shields.io/badge/Django-6.1.3-green?logo=django](https://img.shields.io/badge/Django-6.1.3-green?logo=django)" />   \<img src="[https://img.shields.io/badge/Google-Gemini%20AI-4285F4?logo=google](https://img.shields.io/badge/Google-Gemini%20AI-4285F4?logo=google)" />   \<img src="[https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-blue?logo=postgresql](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-blue?logo=postgresql)" />   \<img src="[https://img.shields.io/badge/AI-Function%20Calling-purple](https://img.shields.io/badge/AI-Function%20Calling-purple)" /> \</p>
+\<p align="center">   ![Python]\([https://img.shields.io/badge/Python-blue?logo=python](https://img.shields.io/badge/Python-blue?logo=python))   ![Django]\([https://img.shields.io/badge/Django-green?logo=django](https://img.shields.io/badge/Django-green?logo=django))   ![Google Gemini]\([https://img.shields.io/badge/Google-Gemini%20AI-4285F4?logo=google](https://img.shields.io/badge/Google-Gemini%20AI-4285F4?logo=google))   ![Database]\([https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-blue?logo=postgresql](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-blue?logo=postgresql))   ![AI]\([https://img.shields.io/badge/AI-Function%20Calling-purple](https://img.shields.io/badge/AI-Function%20Calling-purple)) \</p>
 
 ## 📌 Overview
 
@@ -255,7 +255,7 @@ Refer to `.env.example` and configure the required environment variables.
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=your_supported_gemini_model
 AI_MAX_REQUESTS_PER_HOUR=60
 ```
 
@@ -263,7 +263,7 @@ Get your Gemini API key from [Google AI Studio](https://aistudio.google.com/).
 
 Also configure the Django secret key, database, allowed hosts, and other settings as required.
 
-The `.env.example` file documents the variables; Django does not automatically load it. Set them in your terminal or deployment environment. Verify that the configured Gemini model ID is available to your API key.
+The `.env.example` file documents the variables; Django does not automatically load it. Set them in your terminal or deployment environment.
 
 ### 5. Apply database migrations
 
@@ -314,7 +314,7 @@ The documented suite includes 65 AI assistant tests and 33 existing application 
 
 ## 📸 Screenshots
 
-Add screenshots of the actual application in a `screenshots/` folder.
+Create a `screenshots/` folder and add actual application screenshots.
 
 Suggested screenshots:
 

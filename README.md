@@ -356,6 +356,6 @@ Suggested screenshots:
 
 ---
 
-\<p align="center">
+<p align="center">
 &#x20; Built with Python, Django, and Google Gemini AI.
-\</p>
+</p>

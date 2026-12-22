@@ -12,6 +12,14 @@
   <img src="https://img.shields.io/badge/AI-Function%20Calling-purple" alt="AI" />
 </p>
 
+## 🌐 Live Deployment
+
+**Live application:** [https://jobify-ai-m2n1.onrender.com/](https://jobify-ai-m2n1.onrender.com/)
+
+Jobify AI is deployed on **Render** using the `ai-agent` branch of this repository. The production deployment uses Django with a Render-managed PostgreSQL database and Google Gemini API for the AI assistant.
+
+> The live service may take a little time to respond after inactivity on the free hosting plan. AI features require a valid `GEMINI_API_KEY` configured in the Render environment; never commit API keys or database credentials to GitHub.
+
 ## 📌 Overview
 
 **Jobify AI** is an enhanced version of the Jobify job portal, built using Python and Django with an integrated Google Gemini-powered AI assistant.
@@ -335,6 +343,59 @@ Suggested screenshots:
 - Recruiter dashboard.
 - AI job description drafting.
 - Applicant analysis results.
+
+## 🚀 Production Deployment (Render)
+
+The project is configured for deployment on [Render](https://render.com/).
+
+### Deployment configuration
+
+| Setting | Value |
+| --- | --- |
+| Hosting platform | Render Web Service |
+| Repository | [Shrikrishna2003/Jobify](https://github.com/Shrikrishna2003/Jobify) |
+| Deployment branch | `ai-agent` |
+| Application server | Gunicorn |
+| Database | Render PostgreSQL |
+| AI provider | Google Gemini API |
+
+### Build command
+
+```bash
+pip install -r requirements.txt && python manage.py collectstatic --noinput
+```
+
+### Start command
+
+```bash
+python manage.py migrate --noinput && gunicorn jobify.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+### Environment variables
+
+Configure the required values in **Render Dashboard → Jobify Web Service → Environment**. Use the actual database connection details from your Render PostgreSQL instance.
+
+| Variable | Purpose |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | Django secret key |
+| `DJANGO_DEBUG` | Set to `False` in production |
+| `ALLOWED_HOSTS` | Include the deployed Render hostname |
+| `DATABASE_URL` or the database variables expected by project settings | PostgreSQL connection |
+| `GEMINI_API_KEY` | Google Gemini API key |
+| `GEMINI_MODEL` | Supported Gemini model configured for the project |
+
+Keep secrets in Render's environment settings. Do not add real credentials to `.env.example`, source code, or Git commits.
+
+### Deployment steps
+
+1. Connect the GitHub repository to Render.
+2. Select the `ai-agent` branch.
+3. Create a Render Web Service and configure the build and start commands above.
+4. Create a Render PostgreSQL database in the same region and connect it using the database configuration expected by the Django settings.
+5. Add the required environment variables, including the Gemini API key.
+6. Deploy the service and open the live application: [Jobify AI](https://jobify-ai-m2n1.onrender.com/).
+
+New commits pushed to the `ai-agent` branch are deployed automatically when auto-deploy is enabled.
 
 ## 🚀 Future Improvements
 

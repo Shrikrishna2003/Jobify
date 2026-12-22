@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.utils.html import strip_tags
 
 
-ARBEITNOW_API_URL = 'https://www.arbeitnow.co.uk/api/job-board-api'
+ARBEITNOW_API_URL = 'https://www.arbeitnow.com/api/job-board-api'
 ARBEITNOW_CACHE_KEY = 'delivery:arbeitnow:jobs'
 ARBEITNOW_CACHE_SECONDS = 15 * 60
 ARBEITNOW_STALE_CACHE_KEY = 'delivery:arbeitnow:jobs:stale'
